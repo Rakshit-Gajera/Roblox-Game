@@ -3,8 +3,8 @@
 	TelemetryService — the only place that talks to Roblox AnalyticsService (prompt §14.7).
 	Every call is wrapped in pcall: analytics must never break gameplay.
 
-	Funnel steps are logged once per player per server session for now. In M4 the "already done"
-	flags move into saved data so the onboarding funnel is truly once-per-player.
+	Funnel steps are logged once per player EVER: the "already done" flags live in the saved
+	profile (profile.funnel). Before the profile loads, a per-session table is used as a fallback.
 	How to read the results: README → "Analytics".
 ]]
 
@@ -41,15 +41,17 @@ local function fields(values: { string }?): { [string]: string }?
 	return out
 end
 
-function TelemetryService:Init(_services) end
+local services: any
+
+function TelemetryService:Init(s)
+	services = s
+end
 
 function TelemetryService:Start()
-	Players.PlayerAdded:Connect(function(player)
+	-- "Joined" waits for the save so it is only counted for brand-new players
+	services.DataService:OnLoaded(function(player: Player)
 		self:Funnel(player, "Joined")
 	end)
-	for _, p in Players:GetPlayers() do
-		self:Funnel(p, "Joined")
-	end
 	Players.PlayerRemoving:Connect(function(player)
 		doneSteps[player] = nil
 	end)
@@ -62,8 +64,11 @@ function TelemetryService:Funnel(player: Player, stepName: string)
 		warn("[Telemetry] unknown funnel step", stepName)
 		return
 	end
-	local done = doneSteps[player] or {}
-	doneSteps[player] = done
+	local profile = services and services.DataService:Get(player)
+	local done = if profile then profile.funnel else (doneSteps[player] or {})
+	if not profile then
+		doneSteps[player] = done
+	end
 	if done[stepName] then
 		return
 	end

@@ -478,7 +478,13 @@ function GuardService:SpawnGuards(heist: any, guardTypes: { string }, visionMult
 		local route = routes[(i - 1) % #routes + 1]
 		-- stagger start points so guards (even on copies of the same route) never stack up
 		local startIndex = ((i - 1) * 3) % #route + 1
-		spawnGuard(heist, def, route, startIndex)
+		local g = spawnGuard(heist, def, route, startIndex)
+		if heist.ftue and i == 1 then
+			-- first-time experience: Snooze starts the night fast asleep
+			g.dozeUntil = os.clock() + 16
+			g.waitUntil = g.dozeUntil
+			GuardService:SetState(g, "Doze")
+		end
 	end
 end
 

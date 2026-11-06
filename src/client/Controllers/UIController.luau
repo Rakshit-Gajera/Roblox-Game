@@ -260,6 +260,18 @@ function UIController:Start()
 		state = nil
 		hud:SetVisible(false)
 		recap:Show(r)
+		local p = profile
+		if p and p.stats and p.stats.heists <= 1 and p.cash >= 150 then
+			local anyUpgrade = false
+			for _, lvl in p.upgrades do
+				if lvl > 0 then
+					anyUpgrade = true
+				end
+			end
+			if not anyUpgrade then
+				recap:HighlightShop()
+			end
+		end
 		-- celebrate rank-ups a moment after the card appears
 		local progress = r.progress
 		if progress and #progress.rankUps > 0 then
@@ -277,13 +289,29 @@ function UIController:Start()
 		end
 	end)
 
+	Remotes.get("OpenUI").OnClientEvent:Connect(function(name: string)
+		if name == "Shop" then
+			self:OpenShop()
+		end
+	end)
+
 	Remotes.get("Toast").OnClientEvent:Connect(function(text: string, color: Color3?)
 		self:Toast(text, color)
 	end)
 
 	-- Enter / gamepad A on the recap = play again
 	UserInputService.InputBegan:Connect(function(io, processed)
-		if processed or not recap:IsOpen() then
+		if processed then
+			return
+		end
+		if not recap:IsOpen() then
+			if (io.KeyCode == Enum.KeyCode.B or io.KeyCode == Enum.KeyCode.ButtonY) and not self:IsInHeist() then
+				if shop:IsOpen() then
+					shop:Close()
+				else
+					shop:Open()
+				end
+			end
 			return
 		end
 		if shop:IsOpen() then

@@ -18,6 +18,7 @@ local Gadgets = require(Shared.Config.Gadgets)
 local Net = require(script.Parent.Parent.Net)
 
 local ProgressionService = {} :: any
+local FIRST_HEIST_BONUS_XP = 50
 local services: any
 
 local function profileOf(player: Player): any
@@ -127,6 +128,9 @@ function ProgressionService:AwardHeist(player: Player, r: HeistResult): any
 
 	-- XP, rest bonus, ranks
 	local baseXp = Progression.heistXp({ escaped = r.escaped, stars = r.stars, cashEarned = r.cash })
+	if st.heists == 1 then
+		baseXp += FIRST_HEIST_BONUS_XP -- guarantees rank 2 after the very first heist (prompt §11)
+	end
 	local xp, restBonus = Progression.applyRest(p.rest, baseXp)
 	local rankBefore = p.rank
 	local ups = Progression.addXp(p, xp)
@@ -224,11 +228,8 @@ end
 
 -- ── shop ────────────────────────────────────────────────────────────────
 
-local function firstPurchase(player: Player, p: any)
-	if not p.funnel.FirstUpgrade then
-		p.funnel.FirstUpgrade = true
-		services.TelemetryService:Funnel(player, "FirstUpgrade")
-	end
+local function firstPurchase(player: Player, _p: any)
+	services.TelemetryService:Funnel(player, "FirstUpgrade") -- logged once per player, ever
 end
 
 function ProgressionService:BuyUpgrade(player: Player, id: string): (boolean, string)

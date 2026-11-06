@@ -8,7 +8,36 @@
 | M1 — The fun core (Corner Shop, solo) | ✅ Done (playtested: "everything works", Jailbreak raised to 15 s) |
 | M2 — Variety | ✅ Done (playtested: "all good") |
 | M3 — Progression and saving | ✅ Done |
-| M4 — Hub and first-time experience | Next |
+| M4 — Hub and first-time experience | ✅ Done |
+| M5 — Co-op | Next (then ⏸ playtest with friends) |
+
+## M4 — What's new
+
+- **The Hub.** Returning players spawn in a bright plaza instead of the old floating platform. It has:
+  - a **getaway van for every target**: walk up and press E to start. Locked ones say the rank they need; Bank, Museum and Casino say "COMING SOON" to build anticipation;
+  - an **update board** with a live countdown to the next update (Config/LiveOps.UpdateBoard);
+  - a **daily board** with today's modifier and a countdown to the next one;
+  - a **shop kiosk**.
+
+  The recap now has **PLAY AGAIN**, **SHOP** and **HUB** buttons, and **B** opens the shop anywhere outside a heist.
+- **First-time experience** (prompt §11). A brand-new player skips the Hub and is in the Corner Shop **within ~5 seconds**. That first run is tuned to be delightful:
+  - the classic layout, no daily modifier and no random event;
+  - Officer Snooze **starts fast asleep**, and the loot is worth 30% more;
+  - a glowing **golden arrow** plus one-line tips walk them through grab → van → escape, with "HIDE!" if spotted;
+  - the first heist always pays **at least $200** and gives **+50 XP**, so the player is guaranteed **rank 2**, gets the free **Donut** gadget, and can buy a **first upgrade**;
+  - on the first recap the **SHOP button pulses** ("Spend your cash! ↓").
+- **Onboarding funnel** (Joined → HeistStarted → LootGrabbed → Escaped → FirstUpgrade) is now logged **once per player ever** (flags saved in the profile), so the Creator Dashboard funnel shows real new-player drop-off.
+
+## M4 — Try it now
+
+To be treated as a **brand-new player** in Studio, use a fresh save: change `STORE_NAME` in DataService (README §6), or test with saving off (unpublished place).
+
+- [ ] Press Play as a new player: you're in the Corner Shop in a few seconds, Snooze is snoring, and a golden arrow points at loot.
+- [ ] Follow the arrow: grab → van → escape. The tips change as you go.
+- [ ] On the recap: rank 2, Donut unlocked, the SHOP button is pulsing. Buy Quick Feet.
+- [ ] Press HUB: walk around the plaza. Read the update board and today's modifier, and check the Jewelry Store van shows "Rank 4+".
+- [ ] Use the Corner Shop van to start a heist. Use the shop kiosk.
+- [ ] Rejoin with saving on: you spawn in the Hub, not straight into a heist.
 
 ## M3 — What's new
 
@@ -103,4 +132,4 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Next steps
 
-- **M4 — Hub and first-time experience:** a Hub plaza with target vans, an update board, a guided first session, and the onboarding funnel in analytics.
+- **M5 — Co-op:** parties (invite, join friends, quick-match pads), difficulty scaling, specialties, rescuing jailed teammates, bag passing, loot split, and co-op/friends bonuses. Then ⏸ a playtest with friends.

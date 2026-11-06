@@ -19,6 +19,7 @@ local ORDER = {
 	"EventService",
 	"GadgetService",
 	"ObjectiveService",
+	"HubService",
 	"HeistService",
 }
 

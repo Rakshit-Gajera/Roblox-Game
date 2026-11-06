@@ -66,4 +66,12 @@ All art must be original or free to use, with no real brands or logos. Keep the 
 | ShelfLong, FridgeLong | Late Night variant's sideways shelves/fridge | 28 × 6 × 3 / 18 × 8 × 2 |
 | Scaffold, PaintCans | Renovation variant clutter | see layout |
 
+## Added in M4 (Hub)
+
+| Name | Description |
+|---|---|
+| GetawayVan | (already listed) — also used for the Hub vans |
+| HubFountain, ShopKiosk | Optional nicer models for the plaza (placeholders are built in code) |
+| Game logo | A "LOOT LEGENDS" logo decal for the big Hub sign |
+
 More sounds worth adding: a safe-dial **click** (LockpickTick), a **vault opening** (JailDoor is reused for now), a **dog bark** (GuardAlert is reused), a **pizza box** thump.

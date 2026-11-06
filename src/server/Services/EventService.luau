@@ -22,6 +22,10 @@ local EventService = {} :: any
 local services: any
 
 function EventService:Schedule(heist: any)
+	if heist.ftue then
+		heist.eventPlan = nil -- the first-ever heist stays calm and readable
+		return
+	end
 	heist.eventPlan = HeistRoll.event(heist.rng:Fork("event"), HeistConfig.EventChance)
 	heist.eventStarted = false
 end

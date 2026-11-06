@@ -81,6 +81,18 @@ type Session = {
 	lastTarget: string,
 }
 
+-- The first heist of a brand-new player has no modifier (prompt §11: tuned to be delightful).
+local NEUTRAL_MODIFIER = {
+	id = "None",
+	name = "Calm Night",
+	description = "No surprises tonight. Probably.",
+	cashMultiplier = 1,
+	weight = 0,
+	effects = {},
+}
+-- ...and always pays at least enough for a first upgrade.
+local FTUE_MIN_CASH = 200
+
 local heists: { [number]: any } = {}
 local sessions: { [Player]: Session } = {}
 local usedSlots: { [number]: boolean } = {}
@@ -581,8 +593,18 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 	local seed = SeededRandom.hash(os.time(), id, seedRng:NextInteger(1, 1e9))
 	local rng = SeededRandom.new(seed)
 
+	-- First-time experience (prompt §11): a brand-new player's first Corner Shop run is the
+	-- gentle, generous one — classic layout, no modifier, no random event, Snooze fast asleep.
+	local ftue = false
+	if #players == 1 and targetId == "CornerShop" then
+		local profile = services.DataService:Get(players[1])
+		ftue = profile ~= nil and profile.stats.heists == 0
+	end
+
 	-- today's modifier (the same in every server — Logic/DailyRoll)
-	local modifier = Modifiers.ById[DailyRoll.modifierForDay(TimeKeys.dayNumber(os.time()))]
+	local modifier = if ftue
+		then NEUTRAL_MODIFIER
+		else Modifiers.ById[DailyRoll.modifierForDay(TimeKeys.dayNumber(os.time()))]
 	local effects = modifier.effects :: any
 
 	-- party scaling + modifier: Double Trouble doubles guards and loot, Dog Day adds Biscuit
@@ -600,7 +622,10 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 	-- pick a layout variant, then this run's placements (loot, hiding spots, cameras, routes)
 	local layoutModule = Shared.Layouts:FindFirstChild(target.layout) :: ModuleScript
 	local layout = require(layoutModule) :: any
-	local variant = layout.Variants[rng:NextInteger(1, #layout.Variants)]
+	local variant = if ftue then layout.Variants[1] else layout.Variants[rng:NextInteger(1, #layout.Variants)]
+	if ftue then
+		scaling.lootMult *= 1.3
+	end
 	local resolved =
 		Placement.resolve(variant, rng:Fork("placement"), { guardCount = #guardTypes, lootFactor = lootFactor })
 	local built =
@@ -615,6 +640,7 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		scaling = scaling,
 		modifier = modifier,
 		variantName = resolved.name,
+		ftue = ftue,
 		built = built,
 		camerasOffUntil = 0,
 		powerOutUntil = 0,
@@ -738,6 +764,9 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		modifierId = modifier.id,
 		modifierName = modifier.name,
 		modifierDesc = modifier.description,
+		ftue = ftue,
+		vanPos = built.vanZone.cframe.Position,
+		heistId = id,
 	})
 	return heist
 end
@@ -860,6 +889,10 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 		session.heist = nil
 		local payout = payoutFor(player)
 		local share = math.floor(payout.total / math.max(heist.partySize, 1))
+		if heist.ftue and share < FTUE_MIN_CASH then
+			table.insert(payout.factors, { label = "Welcome bonus", mult = 1 })
+			share = FTUE_MIN_CASH
+		end
 		local totalCash = services.EconomyService:AddCash(player, share, "Gameplay", "Heist_" .. heist.target.id)
 
 		local profile = services.DataService:Get(player)
@@ -1135,6 +1168,23 @@ local function requestStart(player: Player, delaySeconds: number, targetId: stri
 	end)
 end
 
+--- A player used a van in the Hub.
+function HeistService:StartFromHub(player: Player, targetId: string)
+	local target = Targets.ById[targetId]
+	if not target or not target.enabled then
+		return
+	end
+	if services.ProgressionService:GetRank(player) < target.requiredRank then
+		return self:Toast(player, string.format("%s unlocks at rank %d.", target.displayName, target.requiredRank))
+	end
+	local session = sessions[player]
+	if not session or session.heist or session.starting then
+		return
+	end
+	self:Toast(player, "Heading to the " .. target.displayName .. "...", Color3.fromRGB(255, 220, 90))
+	requestStart(player, 0.8, target.id)
+end
+
 local function onPlayerAdded(player: Player)
 	-- PlayerAdded and the "players already here" loop can both fire for the same player at startup
 	if sessions[player] then
@@ -1156,8 +1206,18 @@ local function onPlayerAdded(player: Player)
 		task.defer(placeCharacter, player)
 	end
 
-	-- Until the Hub exists (M4): drop new players straight into a heist (FTUE: < 30 s).
-	requestStart(player, HeistConfig.AutoStartDelay)
+	-- First-time experience: brand-new players go straight into the Corner Shop (in a heist within
+	-- seconds, prompt §11). Returning players spawn in the Hub and pick a van.
+	task.spawn(function()
+		local started = os.clock()
+		while not services.DataService:IsLoaded(player) and os.clock() - started < 15 and player.Parent do
+			task.wait(0.2)
+		end
+		local profile = services.DataService:Get(player)
+		if player.Parent and (not profile or profile.stats.heists == 0) then
+			requestStart(player, HeistConfig.AutoStartDelay, "CornerShop")
+		end
+	end)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -1199,7 +1259,7 @@ end
 
 function HeistService:Start()
 	Net.init()
-	lobbyCf = services.LayoutBuilder:BuildLobby()
+	lobbyCf = services.HubService:SpawnCFrame()
 
 	Net.on("RequestSprint", { rate = { 12, 6 } }, function(player, isSprinting)
 		if typeof(isSprinting) ~= "boolean" then

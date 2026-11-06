@@ -11,6 +11,7 @@ local ORDER = {
 	"MinigameController",
 	"InputController",
 	"GadgetController",
+	"TutorialController",
 }
 
 local folder = script:WaitForChild("Controllers")

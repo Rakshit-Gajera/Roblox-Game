@@ -351,6 +351,21 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 		self.playSound("UiClick")
 		self.onShop()
 	end)
+	self.shopButton = shopButton
+
+	-- back to the Hub (you're already standing there; this just closes the card)
+	local hubButton = Theme.button({
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -414, 1, -16),
+		Size = UDim2.fromOffset(110, 62),
+		Text = "HUB",
+		BackgroundColor3 = C.PanelLight,
+		Parent = card,
+	})
+	hubButton.Activated:Connect(function()
+		self.playSound("UiClick")
+		self:Hide()
+	end)
 
 	-- switch target: one button per other target; locked ones show the rank they need
 	local switchRow = Create("Frame", {
@@ -433,6 +448,29 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 		payoutLabel.Text = "+" .. Format.cash(r.payout)
 		Theme.pop(payoutLabel, 0.3)
 		counter:Destroy()
+	end)
+end
+
+--- First-time experience: make the SHOP button impossible to miss.
+function Recap.HighlightShop(self: any)
+	local b = self.shopButton
+	if not b then
+		return
+	end
+	local token = self.token
+	Theme.label({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, -6),
+		Size = UDim2.fromOffset(240, 26),
+		Text = "Spend your cash! ↓",
+		TextColor3 = C.Gold,
+		Parent = b,
+	})
+	task.spawn(function()
+		while self.token == token and b.Parent do
+			Theme.pop(b, 0.18)
+			task.wait(0.9)
+		end
 	end)
 end
 

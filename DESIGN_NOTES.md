@@ -47,6 +47,10 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D24 | **Mastery tiers give a small cash bonus on that target** (2/4/7/10%) in addition to future titles. | Gives mastery a felt reward today; titles and cosmetics display arrives in M7. |
 | D25 | **Shop lives on the recap screen (and B)** until the Hub exists. Loadout changes are blocked mid-heist. | Players are between heists on the recap anyway; the Hub (M4) gets a physical shop too. |
 | D26 | **The Donut is a free rank-2 gadget**, auto-equipped, and its charges add to the donut counter (shared with level pickups). | The FTUE wants "first gadget unlocked" in the first session, and one donut counter is easier to read. |
+| D27 | **The Hub floats at y = 200** above any default Baseplate, with invisible edge walls; heists stay at x = 1000·slot. | Works in any place file (Baseplate or empty) without the owner deleting anything. |
+| D28 | **First heist is special-cased server-side** (`heist.ftue`): classic layout, no modifier/event, sleeping Snooze, loot ×1.3, at least $200, +50 XP. | Guarantees the FTUE promise (rank 2 + upgrade + gadget in the first session) without making normal heists easier. |
+| D29 | **The onboarding funnel is persisted in the profile** (`profile.funnel`) and "Joined" waits for the save to load. | AnalyticsService funnels should count each player once; otherwise every rejoin would look like a new player. |
+| D30 | **No guaranteed scripted close call** in the first heist (the prompt asks for one). | Hard to script fairly with physics-driven guards. The sleeping guard + arrow make the first run delightful; a scripted "wake-up" moment is in UPDATE_PLAN if the playtest shows it's needed. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

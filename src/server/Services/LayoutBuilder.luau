@@ -714,37 +714,11 @@ function LayoutBuilder:Build(
 	}
 end
 
---- The lobby players wait in between heists (replaced by the Hub in M4).
-function LayoutBuilder:BuildLobby(): CFrame
-	local origin = CFrame.new(0, 200, 0)
-	local lobby = Create("Model", { Name = "Lobby" })
-	part({
-		Name = "Platform",
-		Size = Vector3.new(50, 2, 50),
-		CFrame = origin * CFrame.new(0, -1, 0),
-		Color = Color3.fromRGB(255, 205, 90),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = lobby,
-	})
-	Create("SpawnLocation", {
-		Name = "LobbySpawn",
-		Anchored = true,
-		Size = Vector3.new(8, 1, 8),
-		CFrame = origin * CFrame.new(0, 0.5, 0),
-		Color = Color3.fromRGB(255, 140, 60),
-		Duration = 0,
-		Neutral = true,
-		Parent = lobby,
-	})
-	buildSign({
-		text = "LOOT LEGENDS",
-		pos = Vector3.new(0, 8, -20),
-		size = Vector3.new(30, 6, 0.5),
-		color = Color3.fromRGB(255, 220, 70),
-	}, origin, lobby)
-	lobby.Parent = Workspace
-	return origin * CFrame.new(0, 3, 0)
-end
+-- Building blocks shared with the Hub (HubService)
+LayoutBuilder.Part = part
+LayoutBuilder.Sign = buildSign
+LayoutBuilder.Prompt = newPrompt
+LayoutBuilder.Van = buildVan
 
 function LayoutBuilder:Init(_services) end
 

@@ -29,6 +29,7 @@ local NAMES = {
 	"ShowRecap", -- (recap: Types.RecapPayload)
 	"StartMinigame", -- (challengeId: number, kind: "Jailbreak"|"Lockpick"|"Hack"|"SafeCrack", seed: number, options: table)
 	"Toast", -- (text: string, color: Color3?)
+	"OpenUI", -- (name: "Shop") — a world kiosk asks the client to open a screen
 	"ProfileSync", -- (profile: table) — your saved progress: cash, rank, XP, upgrades, gadgets...
 }
 

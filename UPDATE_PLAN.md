@@ -20,4 +20,6 @@ Soft launch is after M7. Each milestone after that ships as an update; regular u
 
 ## Ideas parked while building
 
+- **Scripted close call in the first heist** (Snooze wakes up and chases at the last moment, then trips) — only if playtests show the first run needs more drama.
+
 - **Planning / blueprint screen** before a heist (choose an entry, see the layout). Fits best with the Hub (M4) or as its own small update.
