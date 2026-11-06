@@ -51,6 +51,21 @@ local Sets: { SetDef } = {
 		items = { "PettyCash", "GoldPen", "GoldBar", "DiamondPouch" },
 		title = "Paper Pusher",
 	},
+	{
+		id = "BankJob",
+		name = "The Bank Job",
+		target = "Bank",
+		items = { "CashStack", "BankBag", "BearerBonds", "DepositJewels", "RareStamp", "FoundersDiamond" },
+		title = "Bank Breaker",
+	},
+	{
+		id = "GoldRush",
+		name = "Gold Rush",
+		target = "GoldenTrain",
+		items = { "GoldBar", "GoldenIngot", "GoldBullion", "GoldenEngine" },
+		title = "Train Robber",
+		cosmetic = "GoldenAura",
+	},
 }
 
 return {

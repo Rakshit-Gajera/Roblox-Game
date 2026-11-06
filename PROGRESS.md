@@ -13,7 +13,36 @@
 | M6 — Daily loop and hideout | ✅ Done |
 | M7 — Flex and collections | ✅ Done |
 | 🚀 Soft launch | Ready — see **LAUNCH_CHECKLIST.md** |
-| M8 — Weekly loop and live events | Next (first post-launch update) |
+| M8 — Weekly loop and live events | ✅ Done (first post-launch update) |
+| M9 — Getaway Chase, Hot Streak, Museum | Next |
+
+## M8 — What's new
+
+- **The Bank** (rank 10, 2 layouts: *Main Street* and the mirrored *Uptown Branch*):
+  - teller counters and cash carts up front, the manager's office (security terminal) and a back hall with **3 deposit boxes** (quick 2-pin lockpicks);
+  - the **vault** needs the **keycard** carried by the first guard. Sneak up **behind** him (or catch him dozing or eating a donut) and hold E to pickpocket it. From the front he feels it and turns round;
+  - with the keycard, press E on the vault door: a **15-second drill** starts. It's loud — guards come to check every 3 seconds — then the vault opens (gold bars, diamonds, the Mythic *Founder's Diamond*).
+- **Weekly challenges** (H → **Weekly**): 5 per week, bigger than daily contracts. Finish all 5 for **$2,500 + 600 XP + 2 safe keys**. New ones every Monday 00:00 UTC.
+- **Weekly Big Score**: a remixed heist — a known target with a forced twist (e.g. *The Midnight Snack*: Corner Shop + Lights Out, cash ×2.5). Start it from the **purple van** in the Hub. First escape each week pays $1,000 + 250 XP, and your best haul goes on its own board. It rotates by itself; you can also pick next week's from LiveOps.
+- **Live events on a fixed UTC clock** (every server shows the same countdowns, on the new **LIVE EVENTS** board in the Hub):
+  - 🚚 **Armored Truck** every 15 minutes: parks by the fountain and spills **14 cash bags** for 60 seconds. Grab up to 3 each (bags pay more at higher ranks; saved, so server-hopping can't farm it).
+  - 🚂 **Golden Train** every 2 hours for 10 minutes: the **gold van** in the Hub opens a co-op event heist on a 3-car train (display cases, cargo crates, a gold vault). Rank 3+.
+- **Weekend boost**: every Saturday and Sunday (UTC), 1.5× XP. Scheduled events (like *Launch Weekend 2× XP*) stack with it. Boosts show on the recap's factor line.
+- **LiveOps overrides**: change events, the weekend boost, the update board, daily modifiers and next week's Big Score **without publishing** — see README §8.
+- **Crews v1** (H → **Crew**): create a crew (rank 3+, $2,500) with a name and a **[TAG]** that shows on your nametag. Invite people in your server (up to 8). Everyone's secured loot fills a weekly **Crew Chest** with 4 goals that pay every member. **Top Crews** board for the week. Names and tags go through Roblox text filtering.
+- The old NPC crew tab is now called **Jobs** (so "Crew" means your real friends).
+- 14 new tests (live clocks, boosts, LiveOps override merging, weekly challenges, Big Score rotation, crew rules, loot tags for every map): **123 total**.
+
+## M8 — Try it now
+
+In Studio the live events run on a **demo clock** (`StudioDemo = true` in `Config/LiveOps.luau`): the truck arrives 20 seconds after you press Play and then every 3 minutes, and the Golden Train is always open.
+
+- [ ] Press Play, wait 20 s: the 🚚 banner shows, bags appear around the truck by the fountain. Grab 3 — the 4th says your hands are full.
+- [ ] Walk to the **gold van** (west side of the plaza, needs rank 3) → play the Golden Train.
+- [ ] H → **Weekly**: see your 5 challenges, this week's Big Score and the live clocks. Start the Big Score from the **purple van** (east side).
+- [ ] **The Bank** needs rank 10. To try it quickly, temporarily set `requiredRank = 1` for Bank in `Config/Targets.luau` (put it back after!). Try pickpocketing the keycard from the front (he notices) and from behind (you get it), then drill the vault and hide while the guards come.
+- [ ] H → **Crew** (rank 3+): create a crew; your [TAG] appears over your head. With 2 players (Test → Clients and Servers), invite the other player, accept, finish a heist and watch the chest fill (it syncs every minute).
+- [ ] Saturday or Sunday (UTC)? The recap shows the XP boost; the Live Events board lists it.
 
 ## M7 — What's new
 
@@ -228,6 +257,9 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Known issues / limits
 
+- Crew invites only reach players **in the same server** (v1). Crew chest numbers sync every 60 seconds, so a goal may pay out a minute after the heist.
+- The Armored Truck appears and disappears instantly (no driving animation yet).
+
 - **Slippery Floors** makes the floors look icy, but Roblox characters may barely slide. If it doesn't feel slippery we'll make it a stronger effect.
 - **Tiny Thieves** uses `Model:ScaleTo`, which works on standard avatars. Some custom bundles may look odd.
 - The Golden Loot announcement only reaches the current server; cross-server announcements are M7.
@@ -236,4 +268,4 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Next steps
 
-- 🚀 **Soft launch** with LAUNCH_CHECKLIST.md, then **M8 — Weekly loop and live events**: weekly challenges, Weekly Big Score, Armored Truck and Golden Train, weekend events, LiveOps DataStore overrides, Crews v1 and the **Bank**.
+- Publish M8 as the first update (the update board in the Hub already announces it). Then **M9 — Getaway Chase, Hot Streak and the Museum**.

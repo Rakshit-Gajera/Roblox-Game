@@ -132,6 +132,9 @@ function ObjectiveService:TryObjective(heist: any, player: Player, obj: any)
 	if not cfg then
 		return
 	end
+	if obj.kind == "TimedVault" then
+		return self:StartDrill(heist, player, obj)
+	end
 
 	obj.busyBy = player
 	obj.prompt.Enabled = false
@@ -160,6 +163,55 @@ function ObjectiveService:TryObjective(heist: any, player: Player, obj: any)
 				services.HeistService:Event(heist, "ObjectiveFailed", { player = player.UserId, kind = obj.kind })
 			end
 		end
+	end)
+end
+
+--- The Bank vault: no mini-game. Needs the keycard (pickpocketed from a guard), then the drill
+--- runs on its own for DrillSeconds — loud enough that guards come to look every few seconds.
+function ObjectiveService:StartDrill(heist: any, player: Player, obj: any)
+	if obj.drilling then
+		return
+	end
+	if not heist.keycard then
+		return services.HeistService:Toast(
+			player,
+			"Locked tight. A guard carries the keycard — sneak up BEHIND him to pickpocket it!",
+			Color3.fromRGB(255, 200, 90)
+		)
+	end
+	obj.drilling = true
+	obj.prompt.Enabled = false
+	local total = HeistConfig.Objectives.DrillSeconds
+	local radius = HeistConfig.Objectives.DrillNoiseRadius
+	local gui = obj.part:FindFirstChild("Drill") :: BillboardGui?
+	local label = gui and gui:FindFirstChild("Label") :: TextLabel?
+	if gui then
+		gui.Enabled = true
+	end
+	services.HeistService:Event(heist, "DrillStarted", { seconds = total, player = player.UserId })
+	task.spawn(function()
+		for left = total, 1, -1 do
+			if heist.ended or obj.done then
+				return
+			end
+			if label then
+				label.Text = string.format("DRILLING... %d", left)
+			end
+			if (total - left) % 3 == 0 then
+				local pos = obj.part.Position
+				services.GuardService:OnNoise(heist, pos, radius)
+				services.HeistService:Event(heist, "Noise", { pos = pos, radius = radius })
+			end
+			task.wait(1)
+		end
+		if heist.ended then
+			return
+		end
+		local run = heist.runs[player]
+		if run then
+			run.objectivesDone += 1
+		end
+		self:Complete(heist, obj, if player.Parent then player else nil)
 	end)
 end
 

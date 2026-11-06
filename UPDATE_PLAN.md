@@ -4,7 +4,7 @@ Soft launch is after M7. Each milestone after that ships as an update; regular u
 
 | Update | Contents |
 |---|---|
-| M8 | Weekly loop and live events: weekly challenges, Weekly Big Score, Armored Truck and Golden Train, weekend events, LiveOps DataStore overrides, Crews v1, **Bank** |
+| M8 ✅ | Weekly loop and live events: weekly challenges, Weekly Big Score, Armored Truck and Golden Train, weekend events, LiveOps DataStore overrides, Crews v1, **Bank** |
 | M9 | Getaway Chase driving segment, Hot Streak chaining, **Museum** (lasers, Biscuit the dog, heavy statues with carts) |
 | M10 | **Season 1: The Golden Vault** — Heist Pass, story chapters with The Fox and The Copycats, limited reskin, seasonal leaderboard |
 | M11 | Hideout Raids (async PvP) with capped vault overflow, shields, raid log and Get Revenge |
@@ -19,6 +19,10 @@ Soft launch is after M7. Each milestone after that ships as an update; regular u
 - **Trading** with anti-scam safeguards (both-sides confirm, value warnings, trade cooldowns, logs)
 
 ## Ideas parked while building
+
+- **Crews v2**: cross-server invites (MessagingService), a crew hideout, crew chat channel, crew-vs-crew weekly event.
+- **Armored Truck arrival**: drive in and out with a horn and a short cutscene instead of appearing.
+- **More Golden Train layouts** (night train, mountain pass) and a moving-scenery effect outside the windows.
 
 - **Hideout decorating**: a walkable hideout with grid-based furniture placement (D40). The saved Trophy Hall, likes and visits are ready for it.
 

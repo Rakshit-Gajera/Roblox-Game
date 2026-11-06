@@ -160,4 +160,34 @@ Data appears with a delay of up to a day, and only for published games (not Stud
 
 ## 8. LiveOps without republishing
 
-Events, daily modifier overrides and codes are scheduled in `src/shared/Config/LiveOps.luau` and `Codes.luau` (times in UTC). From M8 on, the server will also read a DataStore key `LiveOpsOverrides` at startup, so you can change events from a tiny admin script without publishing. Instructions will be added here in M8.
+Events, daily modifier overrides and codes are scheduled in `src/shared/Config/LiveOps.luau` and `Codes.luau` (times in UTC). That's the schedule that ships with each update.
+
+To change things **without publishing**, write overrides into the DataStore `LiveOps_v1`, key `Overrides`. Every live server reads it at startup and again every 5 minutes.
+
+1. Open the **published** place in Studio (Game Settings → Security → *Enable Studio Access to API Services* must be on).
+2. View → **Command Bar**, paste something like this and press Enter:
+
+```lua
+game:GetService("DataStoreService"):GetDataStore("LiveOps_v1"):SetAsync("Overrides", {
+	-- replaces the Events list: a holiday double-XP weekend
+	Events = {
+		{ id = "HolidayXP", name = "Holiday 2× XP", starts = "2026-12-24", ends = "2026-12-26T23:59:59Z", xpMultiplier = 2 },
+	},
+	-- changes only the fields you name (here: weekend cash instead of XP)
+	Weekend = { name = "Weekend 2× Cash", xpMultiplier = 1, cashMultiplier = 2 },
+	-- pick next week's Big Score (ISO week key, see TimeKeys.weekKey)
+	WeeklyBigScores = {
+		["2026W50"] = { name = "The Cheese Factory", baseTarget = "CornerShop", modifier = "DoubleTrouble", cashMultiplier = 3 },
+	},
+	-- force a daily modifier on a date
+	ModifierOverrides = { ["2026-12-25"] = "TinyThieves" },
+})
+```
+
+3. Within 5 minutes every server uses it (the Output shows `[LiveOps] overrides applied: ...`).
+
+To go back to the shipped schedule: `game:GetService("DataStoreService"):GetDataStore("LiveOps_v1"):RemoveAsync("Overrides")`.
+
+Sections you can override: `Events`, `Weekend`, `ModifierOverrides`, `WeeklyBigScores`, `LiveEvents` (truck/train timing), `UpdateBoard`. Lists (like `Events`) are replaced; keyed sections (like `Weekend`) only change the keys you give. Unknown sections or wrong types are ignored, so a typo can't break the game.
+
+**Testing live events in Studio:** with `StudioDemo = true` in `Config/LiveOps.luau`, the Armored Truck arrives 20 s after Play and every 3 minutes after that, and the Golden Train is always open. Live servers always use the real clock.

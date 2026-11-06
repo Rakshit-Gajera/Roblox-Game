@@ -34,6 +34,9 @@ local NAMES = {
 	"RequestProfile", -- (action: "title"|"equip", ...) — choose title / aura / trail
 	"RequestCode", -- (code: string)
 	"RequestLeaderboard", -- () — ask for the latest weekly board
+	"RequestWeekly", -- () — weekly challenges, Big Score, live clocks
+	"RequestCrewState", -- () — your player crew, invites and the crew board
+	"RequestCrewAction", -- (action: "create"|"invite"|"accept"|"decline"|"leave"|"kick", a, b)
 
 	-- server → client
 	"HeistState", -- (state: Types.HeistStatePayload)
@@ -47,6 +50,8 @@ local NAMES = {
 	"Leaderboard", -- ({ week, entries, lastWeekTop, hideoutOfWeek })
 	"HideoutView", -- (snapshot) — another player's Trophy Hall when you visit
 	"OpenUI", -- (name: "Shop") — a world kiosk asks the client to open a screen
+	"WeeklyState", -- (state) — answer to RequestWeekly
+	"CrewState", -- (state) — answer to RequestCrewState (also pushed on changes)
 	"ProfileSync", -- (profile: table) — your saved progress: cash, rank, XP, upgrades, gadgets...
 }
 

@@ -110,6 +110,29 @@ Loot spots and typical values. A spot rolls a rarity first (weights below × the
 - Greedy star: 60% of spawned value.
 - Mini-game difficulty (Config/Heist.Objectives): cases 2 pins / 9 s, back door 3 pins / 11 s, Corner Shop safe 2 numbers / 16 s, vault 3 numbers / 22 s, terminal 4 wires / 14 s. **Steady Hands** adds +15% time and sweet-spot size per level.
 
+## Bank (M8)
+
+- Rank **10**, target multiplier **×1.5** (see DESIGN_NOTES D53), 3 guards (Sergeant Sharp carries the keycard, Donut Dave, Snooze), par time 5:00, escape time 55 s.
+- Loot: teller counters and carts (Stack of Cash 120, Bank Bag 160, Bearer Bonds 300), office (Petty Cash, Gold Pen), 3 deposit boxes (Bearer Bonds, Grandma's Jewels 750, the Upside-Down Stamp 1,900), vault ×4 (Gold Bar 300, Pouch of Diamonds 650, the Stamp, **the Founder's Diamond 6,500 Mythic**). 12–14 of 15 spots used.
+- Deposit boxes: 2 pins / 8 s. Vault: keycard + 15 s drill, noise radius 24 every 3 s.
+
+## Golden Train (M8 live event)
+
+- Every 2 h at :30 past even UTC hours, open 10 min; rank 3+; multiplier **×2**; 2 guards (Sharp, Dave).
+- Loot (tag `train`): Gold Bar 300, Golden Ingot 750, Gold Bullion Crate 1,800, the Golden Whistle 5,000 Mythic. 2 display cases, 5 crates, a gold vault (3-number safe crack), a mail cart. 8–10 of 10 spots used.
+- Counts as a "live event" for weekly challenges.
+
+## Weekly loop and live events (M8)
+
+| System | Numbers |
+|---|---|
+| Weekly challenges | 5/week from 10 kinds (Bank and Big Score ones need the rank). Typical reward $1,000–2,000 + ~300–500 XP each |
+| All 5 done | $2,500 + 600 XP + 2 safe keys |
+| Big Score | Target ×(2–2.5) on top of the normal payout; first escape/week +$1,000 + 250 XP |
+| Armored Truck | every 15 min, 60 s, 14 bags, 3 per player, $60 + $12 × rank per bag (rank 10: $180, so ≤ $540 per truck) |
+| Weekend | 1.5× XP Sat–Sun UTC (stacks with scheduled events) |
+| Crews | create $2,500 (rank 3), max 8 members; chest goals $10k / $30k / $75k / $150k pay $400 / $900 / $2,000 / $4,000 + XP to every member |
+
 ## Daily modifiers (cash ×)
 
 Lights Out 1.2 · Slippery Floors 1.15 · Butterfingers 1.15 · Double Trouble 1.0 (but every loot spot, each worth ×1.5) · Tiny Thieves 1.1 · Dog Day 1.25 · Speed Run 1.0 (+50% with the Speedy star).

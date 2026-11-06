@@ -681,9 +681,23 @@ local function nextUpLines(heist: any, grade: Grading.Grade, success: boolean, b
 	return lines
 end
 
-function HeistService:StartHeist(players: { Player }, targetId: string)
+--- Can a heist at this target be started right now? (event-only targets: only while their event runs)
+local function available(target: any): boolean
+	if not target or not target.enabled then
+		return false
+	end
+	if target.eventOnly then
+		return services.LiveEventService:IsTargetOpen(target.id)
+	end
+	return true
+end
+
+--- Start a heist. `opts.bigScore` (a Config/Weekly BigScoreDef) turns it into the Weekly Big Score:
+--- that week's forced modifier, a bigger payout and its own board.
+function HeistService:StartHeist(players: { Player }, targetId: string, opts: { bigScore: any? }?)
 	local target = Targets.ById[targetId]
 	assert(target and target.enabled, "Target not available: " .. targetId)
+	local bigScore = opts and opts.bigScore
 
 	nextHeistId += 1
 	local id = nextHeistId
@@ -695,7 +709,7 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 	-- First-time experience (prompt §11): a brand-new player's first Corner Shop run is the
 	-- gentle, generous one — classic layout, no modifier, no random event, Snooze fast asleep.
 	local ftue = false
-	if #players == 1 and targetId == "CornerShop" then
+	if #players == 1 and targetId == "CornerShop" and not bigScore then
 		local profile = services.DataService:Get(players[1])
 		ftue = profile ~= nil and profile.stats.heists == 0
 	end
@@ -703,7 +717,11 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 	-- today's modifier (the same in every server — Logic/DailyRoll)
 	local modifier = if ftue
 		then NEUTRAL_MODIFIER
-		else Modifiers.ById[DailyRoll.modifierForDay(TimeKeys.dayNumber(os.time()))]
+		elseif bigScore and Modifiers.ById[bigScore.modifier] then Modifiers.ById[bigScore.modifier]
+		else Modifiers.ById[DailyRoll.modifierForDay(
+			TimeKeys.dayNumber(os.time()),
+			services.LiveOpsService:Config().ModifierOverrides
+		)]
 	local effects = modifier.effects :: any
 
 	-- party scaling + modifier: Double Trouble doubles guards and loot, Dog Day adds Biscuit
@@ -740,6 +758,9 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		modifier = modifier,
 		variantName = resolved.name,
 		ftue = ftue,
+		bigScore = bigScore,
+		keycardGuard = resolved.keycardGuard, -- Bank: this guard carries the vault keycard
+		keycard = false,
 		built = built,
 		camerasOffUntil = 0,
 		powerOutUntil = 0,
@@ -878,9 +899,9 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 	end
 
 	self:Event(heist, "HeistStarted", {
-		targetName = target.displayName,
+		targetName = if bigScore then "BIG SCORE: " .. bigScore.name else target.displayName,
 		variantName = resolved.name,
-		blurb = target.blurb,
+		blurb = if bigScore then bigScore.blurb else target.blurb,
 		lootTarget = heist.lootTarget,
 		parTime = target.parTime,
 		modifierId = modifier.id,
@@ -980,6 +1001,16 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			result.total = math.floor(result.total * (1 + mastery) + 0.5)
 			table.insert(result.factors, { label = "Mastery", mult = 1 + mastery })
 		end
+		if heist.bigScore then
+			result.total = math.floor(result.total * heist.bigScore.cashMultiplier + 0.5)
+			table.insert(result.factors, { label = "Big Score", mult = heist.bigScore.cashMultiplier })
+		end
+		-- live boosts (LiveOps events, weekends)
+		local boosts = services.LiveOpsService:Boosts()
+		if boosts.cash ~= 1 then
+			result.total = math.floor(result.total * boosts.cash + 0.5)
+			table.insert(result.factors, { label = "Event boost", mult = boosts.cash })
+		end
 		-- collection sets and Roblox group membership (FlexService)
 		for _, factor in services.FlexService:CashFactors(player) do
 			result.total = math.floor(result.total * factor.mult + 0.5)
@@ -1065,6 +1096,10 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			masteryTierName = progress and progress.mastery.tierName,
 		})
 		services.LeaderboardService:AddLoot(player, heist.securedValue)
+		services.CrewService:AddLoot(player, heist.securedValue)
+		if heist.bigScore then
+			services.WeeklyService:RecordBigScore(player, heist.securedValue, success)
+		end
 
 		-- daily loop: Rare+ loot becomes trophies; the heist counts towards contracts
 		local rareIds = {}
@@ -1074,7 +1109,7 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			end
 		end
 		services.HideoutService:AddTrophies(player, rareIds)
-		services.DailyService:ApplyHeist(player, {
+		local heistStats = {
 			escapes = if success then 1 else 0,
 			stars = grade.stars,
 			ghost = if grade.ghost then 1 else 0,
@@ -1084,7 +1119,13 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			donuts = run.stats.donutsThrown,
 			untouchable = if success and run.stats.timesCaught == 0 then 1 else 0,
 			crewHeists = if success and heist.partySize > 1 then 1 else 0,
-		})
+			-- weekly-only stats (M8)
+			bigScore = if success and heist.bigScore then 1 else 0,
+			bankEscapes = if success and heist.target.id == "Bank" then 1 else 0,
+			liveEvents = if heist.target.eventOnly then 1 else 0,
+		}
+		services.DailyService:ApplyHeist(player, heistStats)
+		services.WeeklyService:Apply(player, heistStats)
 
 		-- Next Up (open-loop rule): what's waiting, most important first, then missing stars
 		local nextUp = {}
@@ -1344,7 +1385,7 @@ local function requestStart(player: Player, delaySeconds: number, targetId: stri
 			task.wait(0.2)
 		end
 		local target = Targets.ById[chosen]
-		if not target or not target.enabled or services.ProgressionService:GetRank(player) < target.requiredRank then
+		if not available(target) or services.ProgressionService:GetRank(player) < target.requiredRank then
 			chosen = "CornerShop"
 		end
 		if sessions[player] == session and not session.heist and player.Parent then
@@ -1418,7 +1459,7 @@ end
 --- A player used a van in the Hub.
 function HeistService:StartFromHub(player: Player, targetId: string)
 	local target = Targets.ById[targetId]
-	if not target or not target.enabled then
+	if not available(target) then
 		return
 	end
 	if services.ProgressionService:GetRank(player) < target.requiredRank then
@@ -1441,9 +1482,9 @@ function HeistService:IsFree(player: Player): boolean
 end
 
 --- Start one heist for a group (party or quick-match pad). Skips anyone busy or under-ranked.
-function HeistService:StartGroup(players: { Player }, targetId: string)
+function HeistService:StartGroup(players: { Player }, targetId: string, opts: { bigScore: any? }?)
 	local target = Targets.ById[targetId]
-	if not target or not target.enabled then
+	if not available(target) then
 		return
 	end
 	local group = {}
@@ -1481,7 +1522,7 @@ function HeistService:StartGroup(players: { Player }, targetId: string)
 			return
 		end
 		local ok, err = pcall(function()
-			self:StartHeist(ready, targetId)
+			self:StartHeist(ready, targetId, opts)
 		end)
 		if not ok then
 			for _, p in ready do
@@ -1651,7 +1692,7 @@ function HeistService:Start()
 	Net.on("RequestPlayAgain", { rate = { 3, 0.5 } }, function(player, targetId)
 		-- the recap lets you pick a target; ranks gate targets from M3 on
 		local target = if typeof(targetId) == "string" then Targets.ById[targetId] else nil
-		if targetId ~= nil and (not target or not target.enabled) then
+		if targetId ~= nil and not available(target) then
 			return Net.reject(player, "RequestPlayAgain", "bad target")
 		end
 		if target and services.ProgressionService:GetRank(player) < target.requiredRank then

@@ -156,7 +156,12 @@ function HubService:Build()
 	}, o, hub)
 
 	-- a getaway van per target, in a row along the back of the plaza, facing the spawn
-	local list = Targets.List
+	local list = {}
+	for _, t in Targets.List do
+		if not t.eventOnly then -- event targets (Golden Train) get their own van from LiveEventService
+			table.insert(list, t)
+		end
+	end
 	local spacing = 22
 	local startX = -spacing * (#list - 1) / 2
 	for i, target in list do
@@ -319,14 +324,14 @@ end
 -- Boards that count down: refreshed once a second (server time, same in every server).
 local function refreshBoards()
 	local now = os.time()
-	local nextUpdate = TimeKeys.parseUtc(LiveOps.UpdateBoard.nextUpdate)
+	local nextUpdate = TimeKeys.parseUtc(services.LiveOpsService:Config().UpdateBoard.nextUpdate)
 	if nextUpdate and nextUpdate > now then
 		updateCountdown.Text = "Next update in " .. TimeKeys.formatDuration(nextUpdate - now)
 	else
 		updateCountdown.Text = "Fresh update out now!"
 	end
 	local day = TimeKeys.dayNumber(now)
-	local m = Modifiers.ById[DailyRoll.modifierForDay(day)]
+	local m = Modifiers.ById[DailyRoll.modifierForDay(day, services.LiveOpsService:Config().ModifierOverrides)]
 	dailyText.Text = if m
 		then string.format("%s — %s (cash ×%.2f)", m.name, m.description, m.cashMultiplier)
 		else "?"

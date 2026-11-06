@@ -464,6 +464,65 @@ local function spawnGuard(
 	return g
 end
 
+--- Bank: this guard carries the vault keycard on his back belt. Sneak up BEHIND him (or while he's
+--- dozing or eating) and hold E to pickpocket it. From the front, he feels it and turns round.
+function GuardService:GiveKeycard(g: Guard)
+	local heist = g.heist
+	local card = Create("Part", {
+		Name = "Keycard",
+		Size = Vector3.new(0.9, 1.3, 0.12),
+		Color = Color3.fromRGB(255, 210, 60),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Massless = true,
+		Anchored = false,
+		Parent = g.model,
+	})
+	weldTo(g.root, card, CFrame.new(0.7, -0.6, 0.62)) -- +z is his back
+	local prompt = Create("ProximityPrompt", {
+		ActionText = "Pickpocket",
+		ObjectText = "Vault keycard",
+		HoldDuration = 1.2,
+		MaxActivationDistance = 6,
+		RequiresLineOfSight = false,
+		Parent = g.root,
+	})
+	prompt.Triggered:Connect(function(player)
+		local run = services.HeistService:GetActiveRun(heist, player)
+		if not run or heist.keycard or g.gone or heist.ended then
+			return
+		end
+		local hrp = runRoot(run)
+		if not hrp then
+			return
+		end
+		local toPlayer = flat(hrp.Position - g.root.Position)
+		if toPlayer.Magnitude > 8 then
+			return
+		end
+		local busy = g.state == "Doze" or g.state == "Distracted"
+		local alert = g.state == "Chase" or g.state == "Suspicious" or g.state == "Search"
+		local behind = toPlayer.Magnitude < 0.1 or flat(g.root.CFrame.LookVector).Unit:Dot(toPlayer.Unit) < -0.15
+		if busy or (behind and not alert) then
+			heist.keycard = true
+			card:Destroy()
+			prompt:Destroy()
+			services.HeistService:Event(heist, "Keycard", { player = player.UserId, name = player.DisplayName })
+			for other in heist.runs do
+				services.HeistService:Toast(
+					other,
+					player.DisplayName .. " swiped the keycard! The vault drill is ready.",
+					Color3.fromRGB(255, 215, 60)
+				)
+			end
+		else
+			services.HeistService:Toast(player, "He felt that! Sneak up from BEHIND him.", Color3.fromRGB(255, 150, 80))
+			GuardService:OnNoise(heist, hrp.Position, 10)
+		end
+	end)
+end
+
 --- Spawn the heist's guards. Guard i walks built.routes[i] (Placement already chose and spread them).
 function GuardService:SpawnGuards(heist: any, guardTypes: { string }, visionMult: number)
 	heist.guards = {}
@@ -479,6 +538,9 @@ function GuardService:SpawnGuards(heist: any, guardTypes: { string }, visionMult
 		-- stagger start points so guards (even on copies of the same route) never stack up
 		local startIndex = ((i - 1) * 3) % #route + 1
 		local g = spawnGuard(heist, def, route, startIndex)
+		if heist.keycardGuard == i and not def.isDog and not def.isThief then
+			GuardService:GiveKeycard(g)
+		end
 		if heist.ftue and i == 1 then
 			-- first-time experience: Snooze starts the night fast asleep
 			g.dozeUntil = os.clock() + 16

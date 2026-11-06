@@ -470,6 +470,8 @@ local OBJECTIVE_LABEL = {
 	DisplayCase = "Display case",
 	Terminal = "Security terminal",
 	LockedDoor = "Back door",
+	DepositBox = "Deposit box",
+	TimedVault = "Vault door",
 }
 
 local function buildObjective(spec: any, origin: CFrame, parent: Instance): Objective
@@ -556,6 +558,68 @@ local function buildObjective(spec: any, origin: CFrame, parent: Instance): Obje
 			CanCollide = false,
 			Parent = model,
 		})
+	elseif spec.kind == "DepositBox" then
+		main = part({
+			Name = "DepositBox",
+			Size = Vector3.new(3, 3, 1),
+			CFrame = cf,
+			Color = Color3.fromRGB(150, 155, 165),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		-- a grid of little doors on the room side (+z); the middle one opens
+		local door = part({
+			Name = "Door",
+			Size = Vector3.new(1.2, 1.2, 0.15),
+			CFrame = cf * CFrame.new(0, 0, 0.55),
+			Color = Color3.fromRGB(210, 180, 90),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = model,
+		})
+		table.insert(extra, door)
+	elseif spec.kind == "TimedVault" then
+		main = part({
+			Name = "VaultDoor",
+			Size = spec.size or Vector3.new(6, 10, 1),
+			CFrame = cf,
+			Color = Color3.fromRGB(95, 100, 110),
+			Material = Enum.Material.DiamondPlate,
+			Parent = model,
+		})
+		local wheel = part({
+			Name = "Wheel",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.4, 3, 3),
+			CFrame = cf * CFrame.new(0, 0, 0.7) * CFrame.Angles(0, math.rad(90), 0),
+			Color = Color3.fromRGB(230, 200, 90),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = model,
+		})
+		-- a countdown the drill fills in (ObjectiveService)
+		Create("BillboardGui", {
+			Name = "Drill",
+			Size = UDim2.fromOffset(220, 60),
+			StudsOffset = Vector3.new(0, 6.5, 0),
+			AlwaysOnTop = true,
+			MaxDistance = 90,
+			Enabled = false,
+			Parent = main,
+		}, {
+			Create("TextLabel", {
+				Name = "Label",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextScaled = true,
+				TextColor3 = Color3.fromRGB(255, 220, 80),
+				TextStrokeTransparency = 0.3,
+				Text = "",
+			}),
+		})
+		table.insert(extra, wheel)
+		table.insert(extra, main)
 	else -- LockedDoor
 		main = part({
 			Name = "LockedDoor",

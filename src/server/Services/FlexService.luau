@@ -100,7 +100,10 @@ function FlexService:RefreshNametag(player: Player)
 	local subLabel = (gui :: BillboardGui):FindFirstChild("SubLabel") :: TextLabel
 	local week = TimeKeys.weekKey(os.time())
 	local badge = if p.weekly and p.weekly.week == week then TIER_BADGE[p.weekly.tier] else nil
-	nameLabel.Text = (if badge then badge .. " " else "") .. player.DisplayName
+	local crewTag = services.CrewService:TagOf(player)
+	nameLabel.Text = (if badge then badge .. " " else "")
+		.. (if crewTag then "[" .. crewTag .. "] " else "")
+		.. player.DisplayName
 	nameLabel.TextColor3 = if p.infamy > 0 then Color3.fromRGB(255, 120, 200) else Color3.new(1, 1, 1)
 	subLabel.Text = string.format(
 		"%sRank %d · %s",

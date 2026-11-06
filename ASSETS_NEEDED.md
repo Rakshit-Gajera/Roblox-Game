@@ -74,4 +74,18 @@ All art must be original or free to use, with no real brands or logos. Keep the 
 | HubFountain, ShopKiosk | Optional nicer models for the plaza (placeholders are built in code) |
 | Game logo | A "LOOT LEGENDS" logo decal for the big Hub sign |
 
+## Added in M8 (Bank, Golden Train, live events)
+
+| Name (ReplicatedStorage.Assets) | Description | Placeholder size (studs) |
+|---|---|---|
+| TellerCounter | Bank teller counter (green marble/wood) | 17 × 3.5 × 3 |
+| CashCart | Small metal cart with cash bundles | 3 × 2 × 2 |
+| Bench | Lobby / platform bench | 6 × 2 × 2 |
+| DepositBox | Wall of safe-deposit boxes; a part named **Door** opens, front faces **+Z** | 3 × 3 × 1 |
+| TimedVault | Round bank-vault door; the whole model disappears when the drill finishes | 6 × 10 × 1 |
+| Crate | Wooden cargo crate (Golden Train) | 3 × 3 × 2.6 |
+| Train carriage art | Optional: nicer walls/roof for the train (the layout uses plain red walls) | — |
+
+Sounds worth adding for M8: a **drill** loop, a **train whistle**, a **truck horn**, a **cash-bag grab** (CashSecured is reused).
+
 More sounds worth adding: a safe-dial **click** (LockpickTick), a **vault opening** (JailDoor is reused for now), a **dog bark** (GuardAlert is reused), a **pizza box** thump.

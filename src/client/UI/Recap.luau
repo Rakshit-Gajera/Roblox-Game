@@ -384,7 +384,7 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 	local profile = self.getProfile()
 	local rank = if r.progress then r.progress.rank elseif profile then profile.rank else 1
 	for _, t in Targets.List do
-		if t.enabled and t.id ~= r.targetId then
+		if t.enabled and not t.eventOnly and t.id ~= r.targetId then
 			local locked = rank < t.requiredRank
 			local b = Theme.button({
 				Size = UDim2.fromOffset(170, 34),

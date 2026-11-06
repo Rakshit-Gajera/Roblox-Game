@@ -9,6 +9,7 @@
 local Daily = require(script.Parent.Parent.Logic.Daily)
 local Hideout = require(script.Parent.Parent.Logic.Hideout)
 local CrewJobs = require(script.Parent.Parent.Logic.CrewJobs)
+local Weekly = require(script.Parent.Parent.Logic.Weekly)
 
 local Template = {}
 
@@ -63,6 +64,11 @@ export type Profile = {
 	pity: number, -- heists in a row without Rare+ loot
 	weekly: { week: string, loot: number, tier: string },
 	codes: { [string]: boolean }, -- redeemed codes
+	-- M8: weekly loop, live events, player crews
+	weeklyChallenges: Weekly.State, -- 5 weekly challenges + Big Score best
+	truckGrabs: { cycle: number, count: number }, -- armored-truck bags grabbed this cycle
+	crewId: string, -- "" = not in a crew
+	crewChest: { week: string, goals: number }, -- crew chest goals already paid to you
 	likes: number, -- hideout likes received
 	likesGiven: { [string]: number }, -- userId → day number liked (one like per hideout per day)
 	funnel: { [string]: boolean }, -- onboarding steps already logged (M4)
@@ -113,6 +119,10 @@ function Template.new(now: number): Profile
 		pity = 0,
 		weekly = { week = "", loot = 0, tier = "" },
 		codes = {},
+		weeklyChallenges = Weekly.new(),
+		truckGrabs = { cycle = -1, count = 0 },
+		crewId = "",
+		crewChest = { week = "", goals = 0 },
 		likes = 0,
 		likesGiven = {},
 		funnel = {},

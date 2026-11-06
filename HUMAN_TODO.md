@@ -27,6 +27,12 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 - [ ] Make a game icon and thumbnails.
 - [ ] Fill in the experience questionnaire (maturity rating) on the Creator Dashboard.
 
+## M8 — before publishing the update
+
+- [ ] Playtest **PROGRESS.md → M8 Try it now** (truck, train, Weekly tab, Big Score van, a crew with 2 players, the Bank).
+- [ ] Check the update board text and date in `Config/LiveOps.luau` (`UpdateBoard`) — it's what players see in the Hub.
+- [ ] (Optional) Try a LiveOps override from the command bar (README §8) on your published place.
+
 ## Later
 
 - [ ] Create the **Heist Pass** game pass (M10) and send me its ID.

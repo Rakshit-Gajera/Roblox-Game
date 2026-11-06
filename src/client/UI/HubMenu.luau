@@ -6,7 +6,8 @@
 	  Daily      7-day calendar, streak + shields, comeback gift, Mystery Safe (odds shown)
 	  Contracts  today's 3 contracts, progress, one free reroll
 	  Hideout    Trophy Hall income (fills ~8 h), room upgrades, Gadget Lab crafting
-	  Crew       hire crew, send them on 30 min / 2 h / 8 h side jobs, collect
+	  Jobs       hire NPC crew, send them on 30 min / 2 h / 8 h side jobs, collect
+	  Weekly, Crew (player crews): see LiveTabs.luau (M8)
 
 	Everything is drawn from your saved profile; buttons only *ask* the server
 	(RequestDaily / RequestHideout / RequestCrew). Timers count down with server time.
@@ -30,6 +31,7 @@ local Hideout = require(Shared.Logic.Hideout)
 local CrewJobs = require(Shared.Logic.CrewJobs)
 local Theme = require(script.Parent.Theme)
 local FlexTabs = require(script.Parent.FlexTabs)
+local LiveTabs = require(script.Parent.LiveTabs)
 
 local C = Theme.Colors
 
@@ -59,7 +61,13 @@ function HubMenu.new(gui: ScreenGui, playSound: (string) -> (), serverNow: () ->
 			-- keep countdowns ticking (not on tabs with typing or nothing to count)
 			if
 				self.overlay.Visible
-				and (self.tab == "Daily" or self.tab == "Contracts" or self.tab == "Hideout" or self.tab == "Crew")
+				and (
+					self.tab == "Daily"
+					or self.tab == "Contracts"
+					or self.tab == "Hideout"
+					or self.tab == "Jobs"
+					or self.tab == "Weekly"
+				)
 			then
 				self:Render()
 			end
@@ -668,10 +676,11 @@ function HubMenu.Render(self: any)
 		self.playSound("UiClick")
 		self:Close()
 	end)
-	for i, name in { "Daily", "Contracts", "Hideout", "Crew", "Profile", "Catalog", "Leaders", "Codes" } do
+	local tabs = { "Daily", "Contracts", "Weekly", "Hideout", "Jobs", "Crew", "Profile", "Catalog", "Leaders", "Codes" }
+	for i, name in tabs do
 		local b = Theme.button({
-			Position = UDim2.fromOffset(16 + (i - 1) * 91, 62),
-			Size = UDim2.fromOffset(86, 40),
+			Position = UDim2.fromOffset(16 + (i - 1) * 73, 62),
+			Size = UDim2.fromOffset(69, 40),
 			Text = name,
 			BackgroundColor3 = if self.tab == name then C.Accent else C.PanelLight,
 			ZIndex = 42,
@@ -705,6 +714,8 @@ function HubMenu.Render(self: any)
 		self:RenderContracts(list, p, now)
 	elseif self.tab == "Hideout" then
 		self:RenderHideout(list, p, now)
+	elseif (LiveTabs :: any)[self.tab] then
+		(LiveTabs :: any)[self.tab](self, list, p, now)
 	elseif (FlexTabs :: any)[self.tab] then
 		(FlexTabs :: any)[self.tab](self, list, p, now)
 		if self.tab == "Leaders" and not self.leaderboard then

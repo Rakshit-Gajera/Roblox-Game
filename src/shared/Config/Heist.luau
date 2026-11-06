@@ -82,6 +82,15 @@ local Heist = {
 			options = { numbers = 3, timeLimit = 22, tolerance = 4 },
 		},
 		Terminal = { minigame = "Hack", action = "Hack", options = { pairs = 4, timeLimit = 14 } },
+		DepositBox = {
+			minigame = "Lockpick",
+			action = "Pick lock",
+			options = { pins = 2, timeLimit = 8, tolerance = 26 },
+		},
+		-- the Bank vault: needs the keycard, then drills for DrillSeconds (noisy!) — no mini-game
+		TimedVault = { minigame = "", action = "Start drill", options = {} },
+		DrillSeconds = 15,
+		DrillNoiseRadius = 24,
 		FailNoiseRadius = 16,
 		CamerasOffSeconds = 40, -- after hacking the security terminal
 	},

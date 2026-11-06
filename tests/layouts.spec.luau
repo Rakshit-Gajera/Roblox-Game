@@ -14,6 +14,7 @@ local OBJECTIVE_SIZES = {
 	Vault = Vector3.new(5, 5, 4),
 	DisplayCase = Vector3.new(4, 3.5, 2.6),
 	Terminal = Vector3.new(2, 3, 1.2),
+	DepositBox = Vector3.new(3, 3, 1),
 }
 local HIDE_SIZES = {
 	Locker = Vector3.new(3, 7, 3),
@@ -173,6 +174,16 @@ test("placement resolves for every variant and party size", function()
 				assert(#r.guardRoutes == guards, t.id .. ": wrong guard route count")
 				assert(#r.loot > 0, t.id .. ": no loot after placement")
 			end
+		end
+	end)
+end)
+
+test("every loot spot's tag has items to roll", function()
+	local LootRoll = requireShared(Shared.Logic.LootRoll)
+	eachVariant(function(t, v)
+		for _, spot in v.loot do
+			local item = LootRoll.rollSpot(SeededRandom.new(1), spot.tag)
+			assert(item, string.format("%s/%s: no loot items tagged '%s'", t.id, v.name, spot.tag))
 		end
 	end)
 end)

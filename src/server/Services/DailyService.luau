@@ -39,7 +39,7 @@ end
 function DailyService:HotTarget(now: number?): string?
 	local ids = {}
 	for _, t in Targets.List do
-		if t.enabled then
+		if t.enabled and not t.eventOnly then
 			table.insert(ids, t.id)
 		end
 	end

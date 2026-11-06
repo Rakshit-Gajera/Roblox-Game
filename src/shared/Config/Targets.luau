@@ -22,6 +22,7 @@ export type TargetDef = {
 	cashMultiplier: number,
 	guards: { string },
 	blurb: string,
+	eventOnly: boolean?, -- only reachable through a live event (not a Hub van, not Hot Target)
 }
 
 local List: { TargetDef } = {
@@ -58,14 +59,29 @@ local List: { TargetDef } = {
 		displayName = "Bank",
 		tier = 3,
 		requiredRank = 10,
-		enabled = false, -- M8
+		enabled = true,
 		layout = "Bank",
 		parTime = 300,
-		escapeTime = 50,
+		escapeTime = 55,
 		lootTargetRatio = 0.55,
-		cashMultiplier = 2.6,
+		cashMultiplier = 1.5,
 		guards = { "SergeantSharp", "DonutDave", "Snooze" },
 		blurb = "Lift a keycard, hack the terminal, beat the vault timer.",
+	},
+	{
+		id = "GoldenTrain",
+		displayName = "Golden Train",
+		tier = 3,
+		requiredRank = 3,
+		enabled = true,
+		eventOnly = true,
+		layout = "GoldenTrain",
+		parTime = 240,
+		escapeTime = 50,
+		lootTargetRatio = 0.5,
+		cashMultiplier = 2,
+		guards = { "SergeantSharp", "DonutDave" },
+		blurb = "Every two hours, for ten minutes only: a train full of gold.",
 	},
 	{
 		id = "Museum",

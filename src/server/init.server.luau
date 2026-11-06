@@ -10,6 +10,7 @@
 local ORDER = {
 	"TelemetryService",
 	"DataService",
+	"LiveOpsService",
 	"EconomyService",
 	"ProgressionService",
 	"DailyService",
@@ -18,6 +19,9 @@ local ORDER = {
 	"AnnouncementService",
 	"FlexService",
 	"LeaderboardService",
+	"WeeklyService",
+	"LiveEventService",
+	"CrewService",
 	"CodesService",
 	"LayoutBuilder",
 	"LootService",

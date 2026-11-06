@@ -154,6 +154,11 @@ function ProgressionService:AwardHeist(player: Player, r: HeistResult): any
 	if r.withFriends then
 		baseXp = math.floor(baseXp * (1 + Economy.FriendsXpBonus) + 0.5)
 	end
+	-- live boosts: LiveOps XP events and the weekend boost (M8)
+	local xpBoost = services.LiveOpsService:Boosts().xp
+	if xpBoost ~= 1 then
+		baseXp = math.floor(baseXp * xpBoost + 0.5)
+	end
 	local xp, restBonus = Progression.applyRest(p.rest, baseXp)
 	local rankBefore = p.rank
 	local ups = Progression.addXp(p, xp)

@@ -363,6 +363,23 @@ function UIController:Start()
 		end)
 	end)
 
+	Remotes.get("WeeklyState").OnClientEvent:Connect(function(data: any)
+		if not data then
+			return
+		end
+		hubMenu.weekly = { data = data, at = hubMenu.serverNow() }
+		if hubMenu:IsOpen() and hubMenu.tab == "Weekly" then
+			hubMenu:Render()
+		end
+	end)
+	Remotes.get("CrewState").OnClientEvent:Connect(function(data: any)
+		hubMenu.crewState = data
+		hubMenu.leaveConfirm = false
+		if hubMenu:IsOpen() and hubMenu.tab == "Crew" then
+			hubMenu:Render()
+		end
+	end)
+
 	Remotes.get("Leaderboard").OnClientEvent:Connect(function(data: any)
 		hubMenu.leaderboard = data
 		if hubMenu:IsOpen() and hubMenu.tab == "Leaders" then

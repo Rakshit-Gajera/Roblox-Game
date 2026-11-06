@@ -359,6 +359,8 @@ local OBJECTIVE_CALLOUT: { [string]: string } = {
 	DisplayCase = "CASE OPEN!",
 	Terminal = "HACKED!",
 	LockedDoor = "UNLOCKED!",
+	DepositBox = "BOX OPEN!",
+	TimedVault = "VAULT OPEN!",
 }
 
 local RARITY_CALLOUT = { Rare = "RARE!", Epic = "EPIC!!", Legendary = "LEGENDARY!!!", Mythic = "MYTHIC!!!!" }
@@ -482,7 +484,7 @@ local function onEvent(kind: string, data: any)
 		local text = OBJECTIVE_CALLOUT[data.kind] or "DONE!"
 		sparkle(data.pos, Color3.fromRGB(255, 220, 90), 40)
 		FeedbackController:Play("JailDoor")
-		if data.kind == "Vault" or data.kind == "Safe" then
+		if data.kind == "Vault" or data.kind == "Safe" or data.kind == "TimedVault" then
 			ui:BigText(text, Color3.fromRGB(255, 215, 60), "Grab what's inside!", 1.8)
 			cam:Shake(0.45, 0.4)
 		else
@@ -497,6 +499,17 @@ local function onEvent(kind: string, data: any)
 		local color = if rar then rar.color else Color3.new(1, 1, 1)
 		sparkle(data.pos, color, 30)
 		floatText(data.pos, data.name, color)
+	elseif kind == "Keycard" then
+		FeedbackController:Play("CashSecured")
+		ui:BigText("KEYCARD!", Color3.fromRGB(255, 215, 60), data.name .. " swiped it — the vault drill is ready", 2)
+	elseif kind == "DrillStarted" then
+		cam:Shake(0.3, 0.3)
+		ui:BigText(
+			"DRILLING!",
+			Color3.fromRGB(255, 170, 60),
+			string.format("%d seconds — and it's LOUD. Guards will come!", data.seconds),
+			2
+		)
 	elseif kind == "CamerasOff" then
 		ui:BigText(
 			"CAMERAS OFFLINE",

@@ -2,7 +2,8 @@
 --[[
 	LiveOps schedule (prompt §14.6). All times are UTC strings ("2026-11-14" or "2026-11-14T18:00:00Z").
 	Edit this file to schedule events without touching systems.
-	At startup (M8) the server also reads overrides from the DataStore key "LiveOpsOverrides" — see README.
+	At startup (M8) the server also reads overrides from the DataStore "LiveOps_v1", key "Overrides" —
+	see README §8. Anything set there replaces the matching section here, without an update.
 
 	Fixed-clock live events in the Hub (M8) use `LiveEvents` so every server shows the same countdown.
 ]]
@@ -20,6 +21,9 @@ return {
 		},
 	},
 
+	-- Every Saturday and Sunday (UTC), automatically. Set enabled = false to switch it off.
+	Weekend = { enabled = true, name = "Weekend Heist Fest: 1.5× XP", xpMultiplier = 1.5, cashMultiplier = 1 },
+
 	-- Force a daily modifier on a given UTC date (otherwise it's rolled from the date).
 	ModifierOverrides = {
 		-- ["2026-12-25"] = "TinyThieves",
@@ -32,14 +36,33 @@ return {
 
 	-- Hub live events on a fixed UTC clock (M8)
 	LiveEvents = {
-		ArmoredTruck = { everySeconds = 15 * 60, offsetSeconds = 0, durationSeconds = 60 },
+		-- a truck parks in the Hub and spills cash bags: grab up to `perPlayer` of them in 60 s
+		ArmoredTruck = {
+			everySeconds = 15 * 60,
+			offsetSeconds = 0,
+			durationSeconds = 60,
+			bags = 14,
+			perPlayer = 3,
+			bagCash = 60, -- + bagCashPerRank × rank
+			bagCashPerRank = 12,
+		},
+		-- the Golden Train event heist: a golden van in the Hub while it runs (rank 3+)
 		GoldenTrain = { everySeconds = 2 * 3600, offsetSeconds = 30 * 60, durationSeconds = 10 * 60 },
 	},
 
+	-- Testing in Studio: the truck comes every 3 minutes (first one 20 s after you press Play) and
+	-- the Golden Train is always open, so you don't have to wait for the real clock. Live servers
+	-- always use the real schedule above.
+	StudioDemo = true,
+
 	-- Shown on the Hub update board (M4)
 	UpdateBoard = {
-		title = "Grand Opening!",
-		lines = { "The Corner Shop is open for business.", "Officer Snooze is on duty. Mostly." },
-		nextUpdate = "2026-11-20T16:00:00Z",
+		title = "The Bank Job!",
+		lines = {
+			"NEW: the Bank (rank 10) — pickpocket the keycard, drill the vault.",
+			"NEW: the Golden Train every 2 hours and the Armored Truck every 15 minutes.",
+			"NEW: weekly challenges, the Weekly Big Score and player Crews (H menu).",
+		},
+		nextUpdate = "2026-12-04T16:00:00Z",
 	},
 }

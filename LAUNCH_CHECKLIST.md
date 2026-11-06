@@ -41,7 +41,7 @@ Work through this before inviting real players. Items marked 👤 only you can d
 
 - [ ] Only use Toolbox models you've checked (see the "Yuji" backdoor found during testing): no hidden scripts inside clothing or accessories.
 - [ ] Nothing in the game uses `require(<number>)` or `HttpService` (search the place before publishing).
-- [ ] Player-written text: none is shown to others yet (crew names in M8 will go through `TextService` filtering).
+- [ ] Player-written text: crew names and tags (M8) go through `TextService` filtering and are refused if the filter changes them. Codes are never shown to others.
 
 ## 6. After launch
 
