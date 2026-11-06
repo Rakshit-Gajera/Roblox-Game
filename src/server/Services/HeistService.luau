@@ -76,6 +76,7 @@ export type Run = {
 	withFriends: boolean, -- playing with a Roblox friend → +10% XP
 	inJailbreak: boolean,
 	gadgetCooldown: { [string]: number },
+	heavyMult: number?, -- pushing a cart / carrying a statue (MuseumService)
 }
 
 type Session = {
@@ -216,6 +217,7 @@ function HeistService:ApplySpeed(run: Run)
 		then HeistConfig.Movement.SprintSpeed
 		else HeistConfig.Movement.WalkSpeed
 	hum.WalkSpeed = base
+		* (run.heavyMult or 1)
 		* run.speedMult
 		* Bag.speedMultiplier(run.bag, HeistConfig.Movement.MaxBagSlowdown * run.perks.slowdownMult)
 end
@@ -432,7 +434,7 @@ end
 
 -- ── alarm, jail, escape ─────────────────────────────────────────────────
 
-function HeistService:RaiseAlarm(heist: any, guard: any)
+function HeistService:RaiseAlarm(heist: any, guard: any, source: string?)
 	if heist.alarmRaised or heist.ended then
 		return
 	end
@@ -443,7 +445,8 @@ function HeistService:RaiseAlarm(heist: any, guard: any)
 		driverBonus = math.max(driverBonus, run.perks.escapeBonus)
 	end
 	heist.escapeDeadline = os.clock() + heist.target.escapeTime + driverBonus
-	self:Event(heist, "Alarm", { guard = guard.def.displayName, escapeTime = heist.target.escapeTime })
+	local who = if guard then guard.def.displayName else (source or "Security")
+	self:Event(heist, "Alarm", { guard = who, escapeTime = heist.target.escapeTime })
 end
 
 local function startJailbreak(self: any, heist: any, run: Run)
@@ -644,7 +647,25 @@ function HeistService:CheckEnd(heist: any)
 			anyPlaying = true
 		end
 	end
-	if not anyPlaying then
+	if not anyPlaying and not heist.chasing then
+		if anyEscaped and services.GetawayService:ShouldChase(heist) then
+			-- Getaway Chase (M9): everyone who escaped drives, then the heist ends
+			services.GuardService:FreezeAll(heist)
+			local drivers = {}
+			for player, run in heist.runs do
+				if run.escaped and player.Parent then
+					table.insert(drivers, player)
+				elseif player.Parent then
+					self:Toast(player, "Your crew is in a car chase! Hang on...", Color3.fromRGB(255, 220, 90))
+				end
+			end
+			self:Event(heist, "ChaseStarted", {})
+			services.GetawayService:Begin(heist, drivers, function()
+				heist.chasing = false
+				self:EndHeist(heist, true, nil)
+			end)
+			return
+		end
 		self:EndHeist(heist, anyEscaped, nil)
 	end
 end
@@ -795,12 +816,22 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 		)
 	)
 
+	-- Hot Streak: a solo player chaining heists sees the multiplier they're playing for
+	local streakMult: number? = nil
+	if #players == 1 then
+		local info = services.HotStreakService:Info(players[1])
+		if info then
+			streakMult = info.nextMult
+		end
+	end
+
 	-- pity (prompt §4.7): a crew member with a long dry streak gets a guaranteed Rare+
 	heist.pity = services.FlexService:PityFor(players)
 	services.LootService:SpawnLoot(heist)
 	services.GuardService:SpawnGuards(heist, guardTypes, visionMult)
 	services.CameraService:Spawn(heist)
 	services.ObjectiveService:WireHeist(heist)
+	services.MuseumService:Setup(heist, resolved) -- lasers, statues, carts (if the layout has any)
 	services.EventService:Schedule(heist)
 
 	-- wire up interactables
@@ -900,7 +931,10 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 	end
 
 	self:Event(heist, "HeistStarted", {
-		targetName = if bigScore then "BIG SCORE: " .. bigScore.name else target.displayName,
+		targetName = if bigScore
+			then "BIG SCORE: " .. bigScore.name
+			elseif streakMult then string.format("🔥 HOT STREAK ×%.1f — %s", streakMult, target.displayName)
+			else target.displayName,
 		variantName = resolved.name,
 		blurb = if bigScore then bigScore.blurb else target.blurb,
 		lootTarget = heist.lootTarget,
@@ -1002,6 +1036,14 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			result.total = math.floor(result.total * (1 + mastery) + 0.5)
 			table.insert(result.factors, { label = "Mastery", mult = 1 + mastery })
 		end
+		local chase = heist.chaseResults and heist.chaseResults[player]
+		if chase and chase.mult ~= 1 then
+			result.total = math.floor(result.total * chase.mult + 0.5)
+			table.insert(result.factors, {
+				label = string.format("Getaway (%d bags, %d crashes)", chase.bags, chase.crashes),
+				mult = chase.mult,
+			})
+		end
 		if heist.bigScore then
 			result.total = math.floor(result.total * heist.bigScore.cashMultiplier + 0.5)
 			table.insert(result.factors, { label = "Big Score", mult = heist.bigScore.cashMultiplier })
@@ -1059,7 +1101,17 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			table.insert(payout.factors, { label = "Welcome bonus", mult = 1 })
 			share = FTUE_MIN_CASH
 		end
-		local totalCash = services.EconomyService:AddCash(player, share, "Gameplay", "Heist_" .. heist.target.id)
+		local streakInfo, streakLost = nil, nil
+		local totalCash
+		if success and run.escaped and services.HotStreakService:Eligible(heist) then
+			streakInfo = services.HotStreakService:AddEscape(player, share, heist.target.id)
+			totalCash = services.EconomyService:GetCash(player)
+		else
+			if not run.escaped then
+				streakLost = services.HotStreakService:Fail(player)
+			end
+			totalCash = services.EconomyService:AddCash(player, share, "Gameplay", "Heist_" .. heist.target.id)
+		end
 		services.HubLifeService:HeistNews(player, heist.target.displayName, success, share)
 
 		local profile = services.DataService:Get(player)
@@ -1166,6 +1218,9 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			isPersonalBest = isPB,
 			nextUp = nextUp,
 			progress = progress,
+			streak = streakInfo,
+			streakLost = streakLost,
+			chase = heist.chaseResults and heist.chaseResults[player],
 		}
 
 		teleport(run, lobbyCf)
@@ -1286,7 +1341,7 @@ end
 
 function HeistService:Step(dt: number)
 	for _, heist in heists do
-		if heist.ended then
+		if heist.ended or heist.chasing then
 			continue
 		end
 		local acc = heist.acc
@@ -1302,6 +1357,8 @@ function HeistService:Step(dt: number)
 			services.CameraService:Step(heist, stepDt)
 			services.EventService:Step(heist)
 		end
+		-- every frame, so pushed carts and carried statues move smoothly
+		services.MuseumService:Step(heist)
 		if heist.ended then
 			continue
 		end
@@ -1379,6 +1436,7 @@ local function requestStart(player: Player, delaySeconds: number, targetId: stri
 		return
 	end
 	session.starting = true
+	services.HotStreakService:Bank(player)
 	local chosen = targetId or session.lastTarget
 	task.delay(delaySeconds, function()
 		-- wait (briefly) for saved data so upgrades and loadout apply from the first heist
@@ -1484,13 +1542,16 @@ function HeistService:IsFree(player: Player): boolean
 end
 
 --- Start one heist for a group (party or quick-match pad). Skips anyone busy or under-ranked.
-function HeistService:StartGroup(players: { Player }, targetId: string, opts: { bigScore: any? }?)
+function HeistService:StartGroup(players: { Player }, targetId: string, opts: { bigScore: any?, keepStreak: boolean? }?)
 	local target = Targets.ById[targetId]
 	if not available(target) then
 		return
 	end
 	local group = {}
 	for _, p in players do
+		if not (opts and opts.keepStreak) then
+			services.HotStreakService:Bank(p)
+		end
 		if self:IsFree(p) then
 			if services.ProgressionService:GetRank(p) >= target.requiredRank then
 				table.insert(group, p)

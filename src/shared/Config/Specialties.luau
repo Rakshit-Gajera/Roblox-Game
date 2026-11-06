@@ -32,8 +32,8 @@ local List: { SpecialtyDef } = {
 		id = "Driver",
 		name = "Driver",
 		icon = "🚐",
-		description = "+15 s to escape after the alarm, and the van grabs loot from further away.",
-		effects = { escapeBonus = 15, vanReach = 6 },
+		description = "+15 s to escape after the alarm, the van grabs loot from further away, and your first crash in the Getaway Chase spills nothing.",
+		effects = { escapeBonus = 15, vanReach = 6, chaseForgive = 1 },
 	},
 	{
 		id = "Muscle",

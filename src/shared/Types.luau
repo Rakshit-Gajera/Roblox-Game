@@ -63,6 +63,9 @@ export type RecapPayload = {
 	isPersonalBest: boolean,
 	nextUp: { string }, -- lines for the Next Up panel
 	progress: RecapProgress?, -- XP, rank-ups, mastery (nil if data not loaded)
+	streak: any?, -- Hot Streak pot after a solo escape (HotStreakService:Info), M9
+	streakLost: any?, -- { kept, lost, count } when busted mid-streak
+	chase: any?, -- Getaway Chase result { bags, crashes, mult }
 }
 
 return {}

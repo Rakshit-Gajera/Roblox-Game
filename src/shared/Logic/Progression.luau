@@ -161,6 +161,7 @@ export type PlayerStats = {
 	camerasOffBonus: number,
 	escapeBonus: number,
 	vanReach: number,
+	chaseForgive: number, -- Getaway Chase crashes that spill nothing (Driver)
 	slowdownMult: number,
 	throwMult: number,
 	suspicionMult: number,
@@ -183,6 +184,7 @@ function Progression.stats(levels: { [string]: number }, specialty: string?): Pl
 		camerasOffBonus = e.camerasOffBonus or 0,
 		escapeBonus = e.escapeBonus or 0,
 		vanReach = e.vanReach or 0,
+		chaseForgive = e.chaseForgive or 0,
 		slowdownMult = e.slowdownMult or 1,
 		throwMult = e.throwMult or 1,
 		suspicionMult = e.suspicionMult or 1,

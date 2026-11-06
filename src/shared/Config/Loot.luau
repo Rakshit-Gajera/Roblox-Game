@@ -168,6 +168,32 @@ local Items: { LootItemDef } = {
 		weight = 2,
 		tags = { "train" },
 	},
+	-- Museum (M9). "statue" items are HEAVY: they're never in a bag — carry them with a friend
+	-- or a cart (MuseumService). They're placed by the layout, not rolled.
+	{ id = "TinyPainting", name = "Tiny Painting", rarity = "Common", value = 140, weight = 1, tags = { "exhibit" } },
+	{ id = "DinoTooth", name = "Dino Tooth", rarity = "Common", value = 170, weight = 1, tags = { "exhibit" } },
+	{ id = "AncientVase", name = "Ancient Vase", rarity = "Rare", value = 380, weight = 2, tags = { "exhibit" } },
+	{
+		id = "GoldenScarab",
+		name = "Golden Scarab",
+		rarity = "Rare",
+		value = 420,
+		weight = 1,
+		tags = { "gem", "exhibit" },
+	},
+	{ id = "DinoEgg", name = "Fossil Dino Egg", rarity = "Epic", value = 900, weight = 3, tags = { "exhibit" } },
+	{ id = "RubySkull", name = "Ruby Skull", rarity = "Epic", value = 1000, weight = 1, tags = { "gem" } },
+	{ id = "GoldenMask", name = "Golden Mask", rarity = "Legendary", value = 2400, weight = 2, tags = { "gem" } },
+	{ id = "MoonDiamond", name = "The Moon Diamond", rarity = "Mythic", value = 8000, weight = 1, tags = { "gem" } },
+	{ id = "MarbleBust", name = "Marble Bust", rarity = "Rare", value = 1200, weight = 0, tags = { "statue" } },
+	{
+		id = "GoldenPharaoh",
+		name = "The Golden Pharaoh",
+		rarity = "Legendary",
+		value = 3500,
+		weight = 0,
+		tags = { "statue" },
+	},
 }
 
 local byId: { [string]: LootItemDef } = {}

@@ -229,7 +229,11 @@ function ObjectiveService:Complete(heist: any, obj: any, player: Player?)
 		local hacker = player and heist.runs[player]
 		local seconds = HeistConfig.Objectives.CamerasOffSeconds + (if hacker then hacker.perks.camerasOffBonus else 0)
 		heist.camerasOffUntil = math.max(heist.camerasOffUntil or 0, os.clock() + seconds)
-		services.HeistService:Event(heist, "CamerasOff", { seconds = seconds })
+		services.HeistService:Event(
+			heist,
+			"CamerasOff",
+			{ seconds = seconds, lasers = heist.lasers ~= nil and #heist.lasers > 0 }
+		)
 	end
 	services.LootService:Unlock(heist, obj.id)
 	services.HeistService:Event(

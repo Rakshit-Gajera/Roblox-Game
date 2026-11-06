@@ -33,6 +33,10 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 - [ ] Check the update board text and date in `Config/LiveOps.luau` (`UpdateBoard`) — it's what players see in the Hub.
 - [ ] (Optional) Try a LiveOps override from the command bar (README §8) on your published place.
 
+## M9 — playtest
+
+- [ ] PROGRESS.md → **M9 Try it now** (chase, Hot Streak, Museum lasers and statues). Tell me if the chase feels too easy or hard, and whether 20 s is the right length.
+
 ## Later
 
 - [ ] Create the **Heist Pass** game pass (M10) and send me its ID.

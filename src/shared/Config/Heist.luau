@@ -90,6 +90,8 @@ local Heist = {
 		-- the Bank vault: needs the keycard, then drills for DrillSeconds (noisy!) — no mini-game
 		TimedVault = { minigame = "", action = "Start drill", options = {} },
 		DrillSeconds = 15,
+		-- Museum (M9): lasers trip the alarm; the terminal hack switches them off with the cameras
+		LaserTripCooldown = 3,
 		DrillNoiseRadius = 24,
 		FailNoiseRadius = 16,
 		CamerasOffSeconds = 40, -- after hacking the security terminal

@@ -15,6 +15,7 @@ local TimeKeys = require(Shared.Util.TimeKeys)
 local Rarity = require(Shared.Config.Rarity)
 local Targets = require(Shared.Config.Targets)
 local Types = require(Shared.Types)
+local Remotes = require(Shared.Remotes)
 local Theme = require(script.Parent.Theme)
 local NextUp = require(script.Parent.NextUp)
 
@@ -349,6 +350,9 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 	})
 	shopButton.Activated:Connect(function()
 		self.playSound("UiClick")
+		if r.streak then
+			Remotes.get("RequestStreak"):FireServer("bank") -- you want to spend it: bank the pot
+		end
 		self.onShop()
 	end)
 	self.shopButton = shopButton
@@ -364,6 +368,9 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 	})
 	hubButton.Activated:Connect(function()
 		self.playSound("UiClick")
+		if r.streak then
+			Remotes.get("RequestStreak"):FireServer("bank")
+		end
 		self:Hide()
 	end)
 
@@ -404,6 +411,102 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 				self:Hide()
 				self.onPlayAgain(t.id)
 			end)
+		end
+	end
+
+	-- Hot Streak (M9): bank the pot, or chain into another target for a bigger multiplier
+	if r.streak or r.streakLost then
+		local panel = Theme.panel({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 10),
+			Size = UDim2.fromOffset(640, if r.streak then 120 else 56),
+			ZIndex = 25,
+			Parent = overlay,
+		})
+		Theme.autoScale(panel)
+		if r.streakLost then
+			Theme.label({
+				Size = UDim2.new(1, -24, 0, 40),
+				Position = UDim2.fromOffset(12, 8),
+				TextColor3 = C.Alarm,
+				Text = string.format(
+					"🔥 Hot Streak broken! Lost %s — kept %s",
+					Format.cash(r.streakLost.lost),
+					Format.cash(r.streakLost.kept)
+				),
+				ZIndex = 26,
+				Parent = panel,
+			})
+		else
+			local s = r.streak
+			local info = Theme.label({
+				Size = UDim2.new(1, -24, 0, 36),
+				Position = UDim2.fromOffset(12, 6),
+				TextColor3 = Color3.fromRGB(255, 160, 60),
+				Text = string.format(
+					"🔥 HOT STREAK  ·  pot %s (%d heist%s) ×%.1f = %s",
+					Format.cash(s.pot),
+					s.count,
+					if s.count == 1 then "" else "s",
+					s.mult,
+					Format.cash(s.bank)
+				),
+				ZIndex = 26,
+				Parent = panel,
+			})
+			local bank = Theme.button({
+				Position = UDim2.fromOffset(12, 50),
+				Size = UDim2.new(0.5, -18, 0, 58),
+				Text = "BANK " .. Format.cash(s.bank),
+				BackgroundColor3 = C.Good,
+				ZIndex = 26,
+				Parent = panel,
+			})
+			local chain = Theme.button({
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -12, 0, 50),
+				Size = UDim2.new(0.5, -18, 0, 58),
+				Text = if s.canContinue
+					then string.format("KEEP GOING ×%.1f 🔥", s.nextMult)
+					else "Pot is full — bank it!",
+				BackgroundColor3 = if s.canContinue then Color3.fromRGB(255, 120, 40) else C.Off,
+				AutoButtonColor = s.canContinue,
+				ZIndex = 26,
+				Parent = panel,
+			})
+			local decided = false
+			bank.Activated:Connect(function()
+				if decided then
+					return
+				end
+				decided = true
+				self.playSound("CashSecured")
+				Remotes.get("RequestStreak"):FireServer("bank")
+				info.Text = "Banked " .. Format.cash(s.bank) .. "!"
+				bank.Visible = false
+				chain.Visible = false
+			end)
+			chain.Activated:Connect(function()
+				if decided or not s.canContinue then
+					return
+				end
+				decided = true
+				self.playSound("UiClick")
+				Remotes.get("RequestStreak"):FireServer("continue")
+				self:Hide()
+			end)
+			Theme.label({
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 1, 4),
+				Size = UDim2.new(1, 0, 0, 20),
+				TextColor3 = C.TextDim,
+				Text = string.format(
+					"Get busted on the next one and you keep only %d%% of the pot. Play Again banks it.",
+					math.floor(s.failKeep * 100)
+				),
+				ZIndex = 26,
+				Parent = panel,
+			})
 		end
 	end
 

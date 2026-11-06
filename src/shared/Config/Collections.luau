@@ -66,6 +66,21 @@ local Sets: { SetDef } = {
 		title = "Train Robber",
 		cosmetic = "GoldenAura",
 	},
+	{
+		id = "NightAtTheMuseum",
+		name = "Night at the Museum",
+		target = "Museum",
+		items = { "TinyPainting", "DinoTooth", "AncientVase", "DinoEgg", "MarbleBust", "GoldenPharaoh" },
+		title = "Curator",
+	},
+	{
+		id = "MuseumGems",
+		name = "The Gem Gallery",
+		target = "Museum",
+		items = { "GoldenScarab", "RubySkull", "GoldenMask", "MoonDiamond" },
+		title = "Gem Thief",
+		cosmetic = "SparkleTrail",
+	},
 }
 
 return {

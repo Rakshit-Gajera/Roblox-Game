@@ -30,10 +30,13 @@ local ORDER = {
 	"EventService",
 	"GadgetService",
 	"ObjectiveService",
+	"MuseumService",
 	"HubService",
 	"HubFunService",
 	"HubLifeService",
 	"PartyService",
+	"GetawayService",
+	"HotStreakService",
 	"HeistService",
 }
 

@@ -521,6 +521,11 @@ local function secureItems(heist: any, items: { Bag.BagItem }, by: Player?, pos:
 	end
 end
 
+--- Secure items that never were in a bag (Museum statues pushed into the van).
+function LootService:SecureItems(heist: any, items: { Bag.BagItem }, by: Player?, pos: Vector3)
+	secureItems(heist, items, by, pos)
+end
+
 --- Move a run's bag into the van.
 function LootService:SecureRun(heist: any, run: any)
 	if Bag.isEmpty(run.bag) then

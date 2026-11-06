@@ -14,7 +14,28 @@
 | M7 — Flex and collections | ✅ Done |
 | 🚀 Soft launch | Ready — see **LAUNCH_CHECKLIST.md** |
 | M8 — Weekly loop and live events | ✅ Done (first post-launch update) |
-| M9 — Getaway Chase, Hot Streak, Museum | Next |
+| Hub update (fun in the plaza) | ✅ Done |
+| M9 — Getaway Chase, Hot Streak, Museum | ✅ Done |
+| M10 — Season 1: The Golden Vault | Next |
+
+## M9 — What's new
+
+- **Getaway Chase** after every escape (not the very first heist): a 20-second drive in the van. Three lanes: steer with **A/D** or **←/→** (big ◀ ▶ buttons on phones). Dodge **police cars** and **barriers**, hit **ramps** to fly over trouble, grab **$ bags**. Each bag +3% cash, each crash −6% ("loot spills out the back"), between ×0.8 and ×1.3. It shows on the recap as *Getaway*. Like the mini-games, the server replays your steering, so it can't be faked.
+  - **Driver** specialty: your first crash spills nothing.
+  - In co-op, everyone who escaped drives at the same time (each gets their own multiplier).
+- **Hot Streak** (solo): after an escape your cash goes into a **pot** instead of your wallet. On the recap: **BANK** it, or **KEEP GOING** straight into another (random, unlocked) target. The pot's multiplier grows: ×1.2, ×1.4, ×1.6, ×1.8 (max 5 heists). Busted mid-streak = you keep only **half** the pot. Play Again, a Hub van, a pad, the Shop or Hub buttons all bank it; so does leaving the game (it's banked next time you join).
+- **The Museum** (rank 16, layouts *Opening Night* and the mirrored *After Dark*), with **Biscuit the dog** on patrol:
+  - **Laser grids**: blinking beams at the main arch, the wing doors and the security office; a **sweeping low beam** around the Moon Diamond (jump it!). Touching a lit beam sets off the alarm. Hacking the security terminal switches the lasers off with the cameras.
+  - **Heavy statues** (the Golden Pharaoh $3,500, a Marble Bust $1,200): too heavy for a bag. **Load one onto a cart** and push it to the van, or **lift it with a crewmate** standing close. You're slow either way.
+  - Gem cases (Golden Mask, Ruby Skull, the Mythic **Moon Diamond** $8,000) and exhibits on stands. Two new collection sets.
+- 12 new tests (chase course, replay and anti-cheat, Hot Streak pot, lasers, statues): **140 total**.
+
+## M9 — Try it now
+
+- [ ] Escape from any heist (not your very first) → the **GETAWAY!** drive starts. Steer with A/D. Hit a ramp before a police car. The recap shows *Getaway (bags, crashes)* in the payout line.
+- [ ] Solo: on the recap press **KEEP GOING** → you go straight to another target with "🔥 HOT STREAK ×1.2". Escape again → the pot is bigger. Then **BANK** it. Try getting caught mid-streak to see the half-pot rule.
+- [ ] **Museum** needs rank 16: to try it now, set `requiredRank = 1` for Museum in `Config/Targets.luau` (put it back after!). Walk through a blinking laser on purpose (alarm), then time it. Hack the terminal → lasers off.
+- [ ] Solo: push a **cart** to the Pharaoh, press Lift (it loads), Push cart to the van. With 2 players: lift a statue together and walk it out.
 
 ## Hub update — a livelier plaza
 
@@ -282,6 +303,8 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 - Crew invites only reach players **in the same server** (v1). Crew chest numbers sync every 60 seconds, so a goal may pay out a minute after the heist.
 - The Armored Truck appears and disappears instantly (no driving animation yet).
+- Hot Streak is solo-only for now; co-op heists pay out straight away.
+- Statues and carts are moved by the server, so on a laggy connection they can trail slightly behind your character.
 
 - **Slippery Floors** makes the floors look icy, but Roblox characters may barely slide. If it doesn't feel slippery we'll make it a stronger effect.
 - **Tiny Thieves** uses `Model:ScaleTo`, which works on standard avatars. Some custom bundles may look odd.
@@ -291,4 +314,4 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Next steps
 
-- Publish M8 as the first update (the update board in the Hub already announces it). Then **M9 — Getaway Chase, Hot Streak and the Museum**.
+- Publish the update (M8 + Hub + M9; the Hub's update board announces it). Then **M10 — Season 1: The Golden Vault** (Heist Pass, story chapters, seasonal board).

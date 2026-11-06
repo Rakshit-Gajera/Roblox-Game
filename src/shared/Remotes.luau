@@ -34,6 +34,8 @@ local NAMES = {
 	"RequestProfile", -- (action: "title"|"equip", ...) — choose title / aura / trail
 	"RequestCode", -- (code: string)
 	"RequestLeaderboard", -- () — ask for the latest weekly board
+	"SubmitChase", -- (heistId: number, inputs: {{t, lane}}) — your Getaway Chase lane changes
+	"RequestStreak", -- (choice: "bank"|"continue") — Hot Streak after a solo escape
 	"RequestWeekly", -- () — weekly challenges, Big Score, live clocks
 	"RequestCrewState", -- () — your player crew, invites and the crew board
 	"RequestCrewAction", -- (action: "create"|"invite"|"accept"|"decline"|"leave"|"kick", a, b)
@@ -50,6 +52,8 @@ local NAMES = {
 	"Leaderboard", -- ({ week, entries, lastWeekTop, hideoutOfWeek })
 	"HideoutView", -- (snapshot) — another player's Trophy Hall when you visit
 	"OpenUI", -- (name: "Shop") — a world kiosk asks the client to open a screen
+	"StartChase", -- (heistId, seed) — drive the Getaway Chase (Logic/Chase builds the course)
+	"StreakState", -- ({ pot, count, bank } | nil) — your Hot Streak pot after a choice
 	"HubEvent", -- (kind: "ParkourStart"|"ParkourDone"|"ParkourCancel", data) — Hub activities
 	"WeeklyState", -- (state) — answer to RequestWeekly
 	"CrewState", -- (state) — answer to RequestCrewState (also pushed on changes)

@@ -407,7 +407,12 @@ local function onEvent(kind: string, data: any)
 	elseif kind == "Alarm" then
 		FeedbackController:Play("Alarm")
 		setMusic("MusicChase")
-		ui:BigText("ALARM!", Color3.fromRGB(255, 70, 70), data.guard .. " spotted you. RUN to the van!", 2)
+		ui:BigText(
+			"ALARM!",
+			Color3.fromRGB(255, 70, 70),
+			data.guard .. (if data.guard == "A laser" then " caught you" else " spotted you") .. ". RUN to the van!",
+			2
+		)
 		cam:Shake(0.6, 0.5)
 	elseif kind == "Caught" then
 		FeedbackController:Play("Caught")
@@ -499,6 +504,17 @@ local function onEvent(kind: string, data: any)
 		local color = if rar then rar.color else Color3.new(1, 1, 1)
 		sparkle(data.pos, color, 30)
 		floatText(data.pos, data.name, color)
+	elseif kind == "LaserTripped" then
+		if isMe then
+			cam:Shake(0.5, 0.3)
+			ui:Toast("ZAP! You touched a laser.", Color3.fromRGB(255, 70, 90))
+		end
+	elseif kind == "StatueSecured" then
+		FeedbackController:Play("CashSecured")
+		cam:Shake(0.4, 0.4)
+		ui:BigText("STATUE SECURED!", Color3.fromRGB(255, 215, 60), data.name .. " is in the van", 2)
+	elseif kind == "ChaseStarted" then
+		setMusic("MusicChase")
 	elseif kind == "Keycard" then
 		FeedbackController:Play("CashSecured")
 		ui:BigText("KEYCARD!", Color3.fromRGB(255, 215, 60), data.name .. " swiped it — the vault drill is ready", 2)
@@ -514,7 +530,7 @@ local function onEvent(kind: string, data: any)
 		ui:BigText(
 			"CAMERAS OFFLINE",
 			Color3.fromRGB(110, 230, 140),
-			string.format("for %d seconds — go go go!", data.seconds),
+			string.format("%sfor %d seconds — go go go!", if data.lasers then "lasers too, " else "", data.seconds),
 			1.8
 		)
 	elseif kind == "CameraSpotted" then

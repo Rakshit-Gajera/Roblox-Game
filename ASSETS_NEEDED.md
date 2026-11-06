@@ -88,6 +88,17 @@ All art must be original or free to use, with no real brands or logos. Keep the 
 
 Sounds worth adding for M8: a **drill** loop, a **train whistle**, a **truck horn**, a **cash-bag grab** (CashSecured is reused).
 
+## Added in M9 (Museum, Getaway Chase)
+
+| Name (ReplicatedStorage.Assets) | Description | Placeholder size (studs) |
+|---|---|---|
+| GoldenPharaoh | Gold pharaoh statue (one **Part/MeshPart**; it's moved as one piece) | 3 × 6 × 3 |
+| MarbleBust | White marble bust (one Part/MeshPart) | 2.5 × 4 × 2.5 |
+| ExhibitStand | Museum display stand | 2 × 3 × 2 |
+| TicketDesk, DinoSkeleton, Obelisk | Museum props | see layout |
+
+Sounds worth adding for M9: a **laser zap**, a **police siren** (chase), **engine/skid**, a **statue thud**.
+
 ## Added in the Hub update
 
 | Name | Description |

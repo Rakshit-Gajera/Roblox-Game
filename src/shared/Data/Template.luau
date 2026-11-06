@@ -11,6 +11,7 @@ local Hideout = require(script.Parent.Parent.Logic.Hideout)
 local CrewJobs = require(script.Parent.Parent.Logic.CrewJobs)
 local Weekly = require(script.Parent.Parent.Logic.Weekly)
 local HubFun = require(script.Parent.Parent.Logic.HubFun)
+local HotStreak = require(script.Parent.Parent.Logic.HotStreak)
 
 local Template = {}
 
@@ -71,6 +72,7 @@ export type Profile = {
 	crewId: string, -- "" = not in a crew
 	crewChest: { week: string, goals: number }, -- crew chest goals already paid to you
 	hubFun: HubFun.State, -- Rooftop Run best/daily, practice bests
+	streak: HotStreak.State, -- Hot Streak pot not banked yet (M9)
 	likes: number, -- hideout likes received
 	likesGiven: { [string]: number }, -- userId → day number liked (one like per hideout per day)
 	funnel: { [string]: boolean }, -- onboarding steps already logged (M4)
@@ -126,6 +128,7 @@ function Template.new(now: number): Profile
 		crewId = "",
 		crewChest = { week = "", goals = 0 },
 		hubFun = HubFun.new(),
+		streak = HotStreak.new(),
 		likes = 0,
 		likesGiven = {},
 		funnel = {},

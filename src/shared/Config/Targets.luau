@@ -88,13 +88,13 @@ local List: { TargetDef } = {
 		displayName = "Museum",
 		tier = 4,
 		requiredRank = 16,
-		enabled = false, -- M9
+		enabled = true,
 		layout = "Museum",
 		parTime = 360,
-		escapeTime = 50,
+		escapeTime = 55,
 		lootTargetRatio = 0.5,
-		cashMultiplier = 4.0,
-		guards = { "SergeantSharp", "SergeantSharp", "DonutDave" },
+		cashMultiplier = 1.6,
+		guards = { "SergeantSharp", "Biscuit", "DonutDave" },
 		blurb = "Laser grids, a guard dog named Biscuit, and very heavy statues.",
 	},
 	{

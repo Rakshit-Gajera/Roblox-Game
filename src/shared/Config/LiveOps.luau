@@ -57,11 +57,12 @@ return {
 
 	-- Shown on the Hub update board (M4)
 	UpdateBoard = {
-		title = "The Bank Job!",
+		title = "Night at the Museum!",
 		lines = {
-			"NEW: the Bank (rank 10) — pickpocket the keycard, drill the vault.",
-			"NEW: the Golden Train every 2 hours and the Armored Truck every 15 minutes.",
-			"NEW: weekly challenges, the Weekly Big Score and player Crews (H menu).",
+			"NEW: the Museum (rank 16) — lasers, Biscuit the dog, statues on carts.",
+			"NEW: a Getaway Chase after every escape, and Hot Streaks for solo thieves.",
+			"NEW: the Bank, the Golden Train, the Armored Truck, weekly challenges and Crews.",
+			"NEW: Rooftop Run, jump pads and a practice range right here in the Hub!",
 		},
 		nextUpdate = "2026-12-04T16:00:00Z",
 	},

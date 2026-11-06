@@ -14,6 +14,7 @@ local ORDER = {
 	"TutorialController",
 	"CrewController",
 	"HubController",
+	"ChaseController",
 }
 
 local folder = script:WaitForChild("Controllers")

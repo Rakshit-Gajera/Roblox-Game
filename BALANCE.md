@@ -133,6 +133,21 @@ Loot spots and typical values. A spot rolls a rarity first (weights below × the
 | Weekend | 1.5× XP Sat–Sun UTC (stacks with scheduled events) |
 | Crews | create $2,500 (rank 3), max 8 members; chest goals $10k / $30k / $75k / $150k pay $400 / $900 / $2,000 / $4,000 + XP to every member |
 
+## Museum (M9)
+
+- Rank **16**, multiplier **×1.6**, guards Sergeant Sharp, **Biscuit**, Donut Dave; par 6:00; escape 55 s.
+- Loot: stands (Tiny Painting 140, Dino Tooth 170, Ancient Vase 380, Golden Scarab 420, Fossil Dino Egg 900), gem cases (Ruby Skull 1,000, Golden Mask 2,400, **Moon Diamond 8,000 Mythic** — boost ×3 in the centre case), statues (Marble Bust 1,200, Golden Pharaoh 3,500; carried, not bagged). 13–15 of 17 spots.
+- Lasers: arch 2.4 s on every 4 s, wing doors 3 of 5 s, office door 1.5 of 3 s, a sweep with a 6 s period (always on). Trip cooldown 3 s.
+- Heavy: cart ×0.65 speed, team lift ×0.75 (crewmate within 14 studs, 2 s grace).
+
+## Getaway Chase and Hot Streak (M9)
+
+| | |
+|---|---|
+| Chase | 20 s, 3 lanes, a row every 0.95–1.45 s; 30% cash, 15% ramp, else 1–2 blocked lanes (never all) |
+| Chase payout | +3% per bag, −6% per crash, clamped ×0.8–×1.3 (Driver: first crash free) |
+| Hot Streak | pot multiplier ×1 / 1.2 / 1.4 / 1.6 / 1.8 for 1–5 heists; busted keeps 50% (no multiplier); auto-bank after 90 s idle |
+
 ## Daily modifiers (cash ×)
 
 Lights Out 1.2 · Slippery Floors 1.15 · Butterfingers 1.15 · Double Trouble 1.0 (but every loot spot, each worth ×1.5) · Tiny Thieves 1.1 · Dog Day 1.25 · Speed Run 1.0 (+50% with the Speedy star).
