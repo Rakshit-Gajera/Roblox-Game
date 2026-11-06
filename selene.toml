@@ -1,0 +1,5 @@
+std = "roblox"
+
+[lints]
+# Luau type annotations and `--!strict` are fine; these just reduce noise.
+shadowing = "allow"

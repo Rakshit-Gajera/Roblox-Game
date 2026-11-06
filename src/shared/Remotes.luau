@@ -1,0 +1,63 @@
+--!strict
+--[[
+	Remotes — one list of every RemoteEvent the game uses.
+
+	The server creates them at startup (ReplicatedStorage.Remotes). The client waits for them.
+	Naming: "Request*" / "Submit*" go client → server and are ALWAYS validated on the server
+	(see server/Net.luau). Everything else goes server → client.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local NAMES = {
+	-- client → server (validated + rate limited)
+	"RequestSprint", -- (isSprinting: boolean)
+	"RequestThrowBag", -- (direction: Vector3)
+	"RequestDropBag", -- ()
+	"RequestThrowDonut", -- (direction: Vector3)
+	"SubmitMinigame", -- (challengeId: number, hitTimes: {number})
+	"RequestPlayAgain", -- ()
+
+	-- server → client
+	"HeistState", -- (state: Types.HeistStatePayload)
+	"HeistEvent", -- (kind: string, data: table) — juice triggers: loot grabbed, secured, caught, close call...
+	"ShowRecap", -- (recap: Types.RecapPayload)
+	"StartMinigame", -- (challengeId: number, kind: string, seed: number, options: table)
+	"Toast", -- (text: string, color: Color3?)
+}
+
+local Remotes = {}
+local cache: { [string]: RemoteEvent } = {}
+
+local folder: Folder
+if RunService:IsServer() then
+	local existing = ReplicatedStorage:FindFirstChild("Remotes")
+	if existing then
+		folder = existing :: Folder
+	else
+		folder = Instance.new("Folder")
+		folder.Name = "Remotes"
+		for _, name in NAMES do
+			local ev = Instance.new("RemoteEvent")
+			ev.Name = name
+			ev.Parent = folder
+		end
+		folder.Parent = ReplicatedStorage
+	end
+else
+	folder = ReplicatedStorage:WaitForChild("Remotes") :: Folder
+end
+
+function Remotes.get(name: string): RemoteEvent
+	local cached = cache[name]
+	if cached then
+		return cached
+	end
+	assert(table.find(NAMES, name), "Unknown remote: " .. name)
+	local ev = folder:WaitForChild(name) :: RemoteEvent
+	cache[name] = ev
+	return ev
+end
+
+return Remotes

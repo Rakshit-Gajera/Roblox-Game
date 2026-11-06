@@ -1,0 +1,17 @@
+# Build outputs
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+
+# Tool caches
+/roblox.yml
+/roblox.toml
+/.luau-lsp/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json

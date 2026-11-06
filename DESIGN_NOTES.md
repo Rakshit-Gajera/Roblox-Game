@@ -1,0 +1,45 @@
+# Design Notes — Loot Legends
+
+The build prompt (kept by the owner) is the source of truth. This file records how I read it, what I assumed, and every decision or deviation.
+
+## Plan in a few lines
+
+1. **Core first.** M0 sets up the toolchain and shared foundations. M1 makes one solo Corner Shop heist that is short, readable and funny. Then we pause for a playtest.
+2. **Data-driven everything.** Targets, layouts, guards, loot, ranks, modifiers, events and codes live in `src/shared/Config` and `src/shared/Layouts`. Systems read config and never hard-code numbers.
+3. **Server authority.** The server owns cash, loot, timers, guards and mini-game results. Clients only send *requests* (sprint, throw, submit mini-game), and every request is validated and rate-limited.
+4. **Pure logic is testable.** Anything that does not need Roblox (payout, grading, scaling, RNG, time keys, mini-game validation, rate limiting) lives in `src/shared/Logic` or `src/shared/Util` and is tested with Lune.
+5. **Placeholders now, art later.** Maps are built from layout data with color-coded parts. The builder checks `ReplicatedStorage.Assets` for a real model first.
+
+## Assumptions
+
+- The owner uses Windows, Roblox Studio and the Rojo plugin. Tests run with Lune outside Studio.
+- Players spawn into a small lobby pad. Until the Hub exists (M4), a solo heist starts automatically a few seconds after joining, so a new player is in a heist within 30 seconds.
+- Each heist is its own copy of the map, placed far apart in the same server. This keeps solo players separate now and makes parties (M5) a small step.
+- No sound IDs or model IDs are invented. Sounds are listed in `src/shared/Config/Sounds.luau` with empty IDs and the feedback system skips empty ones. The owner fills them in (see `ASSETS_NEEDED.md`).
+- Progress does not save until M3 (DataService). In M1, cash is shown per run and as an in-memory session total.
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **No UI library.** UI is built with a tiny `Util/Create` helper and plain instances. | Avoids Wally and package downloads for a beginner owner. Easy to read. Fusion can be added later if UI grows a lot. |
+| D2 | **Custom seeded RNG** (Park–Miller) instead of Roblox `Random`. | The same code runs in Lune tests and in Roblox, and the same seed gives the same result on every server (needed for daily modifiers and mini-game validation). |
+| D3 | **Guards are minimal Humanoid rigs** (a HumanoidRootPart plus welded, massless cosmetic parts) moved with `Humanoid:MoveTo` and `PathfindingService` when chasing. | Physics replication makes server-controlled NPCs look smooth on clients. Building rigs in code means no assets are needed. |
+| D4 | **Vision cones are drawn on the client** from guard attributes (`VisionRange`, `VisionAngle`, `State`). | Purely cosmetic, so there's no reason to replicate extra parts. The server does the real vision check with raycasts. |
+| D5 | **ProximityPrompts for all "Interact" actions** (grab loot, hide, pick up donut or bag, escape). | Works out of the box with touch, gamepad and keyboard, and shows the player what they can do. |
+| D6 | **Jail rule in M1:** when caught, your carried bag is confiscated. Jailbreak (once) gets you out without it. Caught a second time means the heist fails. Loot already in the van always pays out. | Follows §4.8 directly. Teammate rescue (M5) will return the bag. |
+| D7 | **Mini-game validation:** the server sends a seed and the time the challenge started. The client reports the times of its taps. The server rebuilds the ring from the seed, checks each tap really lands in a hit window, and checks against its own clock that the taps could have happened. | A cheater can't just send "success". Shared pure code means the client UI and server check agree. |
+| D8 | **Lune test harness** builds a virtual `script`/`require` tree from `src/shared`, so shared modules use normal Roblox `require(script.Parent.X)` and still run in tests. | No need to write modules twice or use special require styles. |
+| D9 | **No roof on targets** (walls only, 12 studs high). | Keeps the default camera readable on phones and makes sneaking easy to see. |
+| D10 | **Days are keyed by UTC day number, weeks by ISO week** (`2026W45`). Weeks start Monday 00:00 UTC. | Matches §9 and §14.5. |
+| D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
+
+## Open questions for the owner
+
+1. Should a heist that runs out of escape time pay out the van loot in full (current plan) or only part of it?
+2. Night setting (dark, moody) or sunset (bright, readable)? I'm starting with a bright evening so phones stay readable.
+3. Do you already have a Roblox group, or should the README explain how to make one (needed for the M7 group bonus)?
+
+## Deviations from the prompt
+
+- None yet.

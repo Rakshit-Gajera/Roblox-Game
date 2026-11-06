@@ -1,0 +1,27 @@
+# Human TODO
+
+Things only you (the owner) can do. I'll add to this as milestones land. Tick them off as you go.
+
+## Now (M0–M1)
+
+- [ ] Install Rokit, run `rokit install`, run `rojo plugin install` (README §1).
+- [ ] Connect Studio with `rojo serve` and press Play. Check the Output window shows "Server ready" and "Client ready".
+- [ ] **Playtest M1** (PROGRESS.md → Try it now) and write down what felt fun and what felt boring.
+- [ ] (Optional) Pick sounds from the Creator Store and paste IDs into `src/shared/Config/Sounds.luau` (see ASSETS_NEEDED.md). The game works without them, but sounds add a lot of fun.
+
+## Before M3 (saving)
+
+- [ ] Publish the place to Roblox once (File → Publish to Roblox). Saving only works in published games.
+- [ ] In Studio: **Home → Game Settings → Security → Enable Studio Access to API Services** → On. This lets play tests use DataStores.
+
+## Before soft launch (M7)
+
+- [ ] Create the Roblox **group** for the game (for the +10% group bonus) and send me the group ID.
+- [ ] Create **badges** (Creator Dashboard → your experience → Associated Items → Badges). I'll list which ones and their names.
+- [ ] Make a game icon and thumbnails.
+- [ ] Fill in the experience questionnaire (maturity rating) on the Creator Dashboard.
+
+## Later
+
+- [ ] Create the **Heist Pass** game pass (M10) and send me its ID.
+- [ ] Set up Roblox experience notifications (M10), if available to your account.
