@@ -132,8 +132,8 @@ function HubService:Build()
 	for _, w in { { 0, -55, 130, 1 }, { 0, 55, 130, 1 }, { -65, 0, 1, 110 }, { 65, 0, 1, 110 } } do
 		L.Part({
 			Name = "Edge",
-			Size = Vector3.new(w[3], 12, w[4]),
-			CFrame = o * CFrame.new(w[1], 6, w[2]),
+			Size = Vector3.new(w[3], 90, w[4]), -- tall: jump pads and the Rooftop Run can't fling you out
+			CFrame = o * CFrame.new(w[1], 45, w[2]),
 			Transparency = 1,
 			Parent = hub,
 		})

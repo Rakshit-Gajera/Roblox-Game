@@ -309,7 +309,14 @@ local function buildRig(def: GuardsConfig.GuardTypeDef, cf: CFrame): (Model, Bas
 			)
 		else
 			bodyPart("Brim", Vector3.new(2.1, 0.15, 1), CFrame.new(0, 3.6, -1.2), Color3.fromRGB(30, 30, 40))
-			bodyPart("Badge", Vector3.new(0.5, 0.5, 0.1), CFrame.new(0.65, 1.1, -0.82), Color3.fromRGB(255, 210, 60))
+			if not (def :: any).civilian then -- Hub tourists have no police badge
+				bodyPart(
+					"Badge",
+					Vector3.new(0.5, 0.5, 0.1),
+					CFrame.new(0.65, 1.1, -0.82),
+					Color3.fromRGB(255, 210, 60)
+				)
+			end
 		end
 		bodyPart("EyeL", Vector3.new(0.3, 0.42, 0.1), CFrame.new(-0.38, 3.05, -0.95), Color3.fromRGB(255, 255, 255))
 		bodyPart("EyeR", Vector3.new(0.3, 0.42, 0.1), CFrame.new(0.38, 3.05, -0.95), Color3.fromRGB(255, 255, 255))
@@ -1277,5 +1284,8 @@ GuardService.THINK_DT = THINK_DT
 function GuardService:Init(s)
 	services = s
 end
+
+-- the Hub's napping Snooze, Biscuit and tourists reuse the guard look (HubLifeService)
+GuardService.BuildRig = buildRig
 
 return GuardService

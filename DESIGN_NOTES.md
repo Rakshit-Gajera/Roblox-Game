@@ -75,6 +75,9 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D52 | **The Bank's twist is stealth + timing**: pickpocket the keycard from behind (or while the guard dozes/eats), then a noisy 15 s drill instead of another mini-game. | A new verb (pickpocketing) and a "hold the fort" moment make the Bank feel different from the Jewelry Store. |
 | D53 | **Bank cash ×1.5** (the prompt's plan said ×2.6) and rank 10. | The pacing sim already reaches rank 10 at ~88 min with plenty of cash; ×2.6 would flood the economy. Bank loot values are higher instead. |
 | D54 | **The NPC crew tab is renamed "Jobs"**; "Crew" now means player crews. | Two different "crews" in one menu would confuse players. |
+| D55 | **Rooftop Run is timed on the server** (touch START → touch FINISH, os.clock) with a 10 s minimum, and pays only once per UTC day. | Server authority (§14) without check-pointing every platform; the small daily reward makes it a fun extra, not a farm. |
+| D56 | **Jump pads, dance tiles, pigeons and the ticker scroll run on each client**; the server only places tagged parts and publishes the ticker text. | Pure visuals/own-character physics: no network traffic, and nothing to cheat for. |
+| D57 | **Hub NPCs reuse the guard rigs with no AI** (walk a small graph of safe spots, say a line now and then). Tourist chatter mixes hints with real headlines from this server. | Cheap "life" that also teaches (donuts, keycard) and makes other players' achievements visible. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

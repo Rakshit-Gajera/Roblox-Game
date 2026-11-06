@@ -50,6 +50,7 @@ local NAMES = {
 	"Leaderboard", -- ({ week, entries, lastWeekTop, hideoutOfWeek })
 	"HideoutView", -- (snapshot) — another player's Trophy Hall when you visit
 	"OpenUI", -- (name: "Shop") — a world kiosk asks the client to open a screen
+	"HubEvent", -- (kind: "ParkourStart"|"ParkourDone"|"ParkourCancel", data) — Hub activities
 	"WeeklyState", -- (state) — answer to RequestWeekly
 	"CrewState", -- (state) — answer to RequestCrewState (also pushed on changes)
 	"ProfileSync", -- (profile: table) — your saved progress: cash, rank, XP, upgrades, gadgets...

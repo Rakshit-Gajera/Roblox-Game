@@ -868,6 +868,7 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 		session.heist = heist
 		session.heistsPlayed += 1
 		session.lastTarget = target.id
+		services.HubFunService:CancelRun(player)
 		local run = newRun(player)
 		heist.runs[player] = run
 		services.GadgetService:SetupRun(run, services.ProgressionService:Loadout(player))
@@ -1059,6 +1060,7 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			share = FTUE_MIN_CASH
 		end
 		local totalCash = services.EconomyService:AddCash(player, share, "Gameplay", "Heist_" .. heist.target.id)
+		services.HubLifeService:HeistNews(player, heist.target.displayName, success, share)
 
 		local profile = services.DataService:Get(player)
 		local mastery = profile and profile.mastery[heist.target.id]

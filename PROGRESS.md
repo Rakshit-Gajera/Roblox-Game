@@ -16,6 +16,29 @@
 | M8 — Weekly loop and live events | ✅ Done (first post-launch update) |
 | M9 — Getaway Chase, Hot Streak, Museum | Next |
 
+## Hub update — a livelier plaza
+
+- **Rooftop Run** (west side, green START pad): a timed parkour climb up 12 platforms (one is a bouncy pad) to a gold finish with a trophy. A timer shows on screen; your **best time** is saved; the first finish each UTC day pays **$150 + 40 XP**; your first finish ever gives the title **Rooftop Runner**. A board at the top shows the fastest runs in the server.
+- **Jump pads** (pink, "BOING!"): launch you ~28 studs into the air. Just for fun.
+- **Practice Range** (south-east corner): play Lockpick, Hack and Safe Crack with no guards and no pressure. Best times are saved.
+- **Dance floor** (west, flashing tiles): type `/e dance`.
+- **News ticker** under the big LOOT LEGENDS sign: real things that just happened in the server ("Ava escaped the Bank with $4,200!", "Ben got BUSTED...", new Rooftop Run records) plus today's modifier, Hot Target, the Big Score and the Golden Train countdown.
+- **Officer Snooze** naps on a bench (south-west). **Poke** him.
+- **Biscuit the dog** wanders the plaza. **Pet** him.
+- Two **tourists** stroll about chatting rumours — some are hints, some are about real events in your server.
+- **Pigeons** around the fountain flap away when you run at them.
+- The plaza's invisible edge walls are now much taller, so bouncing can't fling you out.
+- 5 new tests (Rooftop Run rewards and bests, practice records, the fastest board): **128 total**.
+
+## Hub update — Try it now
+
+- [ ] Walk onto the green **ROOFTOP RUN** pad and climb. Watch the timer; at the gold platform you get your time (and $150 the first time today).
+- [ ] Bounce on a pink **jump pad** near the spawn.
+- [ ] Run at the **pigeons** by the fountain.
+- [ ] **Poke** Officer Snooze on his bench and **pet** Biscuit.
+- [ ] Try a station at the **Practice Range**; do it again to beat your time.
+- [ ] Finish a heist and come back: your escape (or bust) scrolls by on the **news ticker**.
+
 ## M8 — What's new
 
 - **The Bank** (rank 10, 2 layouts: *Main Street* and the mirrored *Uptown Branch*):

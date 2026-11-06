@@ -88,4 +88,12 @@ All art must be original or free to use, with no real brands or logos. Keep the 
 
 Sounds worth adding for M8: a **drill** loop, a **train whistle**, a **truck horn**, a **cash-bag grab** (CashSecured is reused).
 
+## Added in the Hub update
+
+| Name | Description |
+|---|---|
+| Pigeon (optional) | Small pigeon model; the client uses grey balls for now |
+| A "boing" sound | For jump pads (UiClick is reused). Add it as `Boing` in Config/Sounds and tell me |
+| Dance music | A looping track for the dance floor (optional) |
+
 More sounds worth adding: a safe-dial **click** (LockpickTick), a **vault opening** (JailDoor is reused for now), a **dog bark** (GuardAlert is reused), a **pizza box** thump.
