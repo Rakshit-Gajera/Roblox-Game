@@ -144,8 +144,15 @@ function LootService:SpawnLoot(heist: any)
 	local total = 0
 	heist.lootItems = {}
 	heist.lockedLoot = {}
+	local pityDone = not heist.pity
 	for _, spot in heist.built.lootSpots do
-		local item = LootRoll.rollSpot(rng, spot.tag, spot.boost)
+		local item = nil
+		if not pityDone and not spot.locked then
+			-- pity: this spot is guaranteed Rare-or-better (if its pool has one)
+			item = LootRoll.rollSpot(rng, spot.tag, spot.boost, 2)
+			pityDone = item ~= nil
+		end
+		item = item or LootRoll.rollSpot(rng, spot.tag, spot.boost)
 		if not item then
 			continue
 		end

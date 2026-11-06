@@ -51,6 +51,9 @@ type Session = {
 }
 
 local sessions: { [Player]: Session } = {}
+local inboxStore: DataStore? = nil
+local inboxHandlers: { [string]: (Player, any) -> () } = {}
+local INBOX_MAX = 200
 local loadedCallbacks: { (Player, Template.Profile) -> () } = {}
 local store: DataStore? = nil
 local jobId = if game.JobId ~= "" then game.JobId else "studio-" .. tostring(math.random(1, 1e9))
@@ -126,6 +129,16 @@ function DataService:Changed(player: Player)
 		crew = d.crew,
 		trophies = d.trophies,
 		bonusCharges = d.bonusCharges,
+		catalog = d.catalog,
+		sets = d.sets,
+		achievements = d.achievements,
+		titles = d.titles,
+		title = d.title,
+		cosmetics = d.cosmetics,
+		equipped = d.equipped,
+		weekly = d.weekly,
+		likes = d.likes,
+		pity = d.pity,
 		hotTarget = services.DailyService:HotTarget(),
 		serverTime = os.time(), -- the client uses this to count down timers
 		mastery = d.mastery,
@@ -241,6 +254,78 @@ function DataService:Save(player: Player, release: boolean?): boolean
 	return ok
 end
 
+-- ── inbox (prompt §14.5) ────────────────────────────────────────────────
+-- Cross-player effects (likes now; crew chests and raids later) are never written into
+-- someone else's locked profile. They go into the receiver's inbox key, and the receiver's
+-- own session applies them (on join and every minute).
+
+function DataService:OnInbox(kind: string, handler: (Player, any) -> ())
+	inboxHandlers[kind] = handler
+end
+
+local function deliver(player: Player, msg: any)
+	if typeof(msg) ~= "table" then
+		return
+	end
+	local handler = inboxHandlers[msg.kind]
+	if handler then
+		local ok, err = pcall(function()
+			handler(player, msg)
+		end)
+		if not ok then
+			warn("[DataService] inbox handler failed:", err)
+		end
+	end
+end
+
+--- Send a message to a player's inbox (they may be offline or on another server).
+function DataService:SendInbox(userId: number, msg: { [string]: any })
+	local ds = inboxStore
+	if not ds then
+		-- no DataStores (Studio): deliver directly if they're in this server
+		local target = game:GetService("Players"):GetPlayerByUserId(userId)
+		if target and self:IsLoaded(target) then
+			deliver(target, msg)
+		end
+		return
+	end
+	task.spawn(function()
+		withRetry("inbox send", 3, function()
+			ds:UpdateAsync("u_" .. userId, function(old)
+				local list = if typeof(old) == "table" then old else {}
+				if #list >= INBOX_MAX then
+					table.remove(list, 1)
+				end
+				table.insert(list, msg)
+				return list
+			end)
+		end)
+	end)
+end
+
+local function drainInbox(player: Player)
+	local ds = inboxStore
+	local s = sessions[player]
+	if not ds or not s or not s.loaded or s.readOnly then
+		return
+	end
+	local taken: { any } = {}
+	local ok = withRetry("inbox drain", 2, function()
+		ds:UpdateAsync("u_" .. player.UserId, function(old)
+			if typeof(old) ~= "table" or #old == 0 then
+				return nil -- nothing to do, don't write
+			end
+			taken = old
+			return {}
+		end)
+	end)
+	if ok then
+		for _, msg in taken do
+			deliver(player, msg)
+		end
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	if sessions[player] then
 		return
@@ -272,6 +357,7 @@ local function onPlayerAdded(player: Player)
 	for _, cb in loadedCallbacks do
 		task.spawn(cb, player, d)
 	end
+	task.delay(3, drainInbox, player)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -296,6 +382,9 @@ function DataService:Start()
 	end)
 	if ok then
 		store = result
+		pcall(function()
+			inboxStore = DataStoreService:GetDataStore("Inbox_v1")
+		end)
 	else
 		warn("[DataService] could not open DataStore:", result)
 	end
@@ -313,6 +402,7 @@ function DataService:Start()
 			for player in sessions do
 				task.spawn(function()
 					DataService:Save(player, false)
+					drainInbox(player)
 				end)
 			end
 		end

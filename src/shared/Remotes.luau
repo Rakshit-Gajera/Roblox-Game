@@ -31,6 +31,9 @@ local NAMES = {
 	"RequestDaily", -- (action: "claim"|"comeback"|"safe"|"reroll", arg)
 	"RequestHideout", -- (action: "collect"|"upgrade"|"craft"|"collectCrafts", arg)
 	"RequestCrew", -- (action: "hire"|"send"|"collect", memberId, jobId)
+	"RequestProfile", -- (action: "title"|"equip", ...) — choose title / aura / trail
+	"RequestCode", -- (code: string)
+	"RequestLeaderboard", -- () — ask for the latest weekly board
 
 	-- server → client
 	"HeistState", -- (state: Types.HeistStatePayload)
@@ -40,6 +43,9 @@ local NAMES = {
 	"Toast", -- (text: string, color: Color3?)
 	"PartyState", -- ({ members?, inParty?, pad? }) — your crew and the quick-match pad you stand on
 	"PartyInvite", -- ({ fromUserId, fromName, seconds })
+	"Announce", -- (text, color, global: boolean) — rare moments for everyone to see
+	"Leaderboard", -- ({ week, entries, lastWeekTop, hideoutOfWeek })
+	"HideoutView", -- (snapshot) — another player's Trophy Hall when you visit
 	"OpenUI", -- (name: "Shop") — a world kiosk asks the client to open a screen
 	"ProfileSync", -- (profile: table) — your saved progress: cash, rank, XP, upgrades, gadgets...
 }

@@ -30,6 +30,10 @@ end
 -- Give free rewards that come with ranks (e.g. the Donut at rank 2) and keep the loadout valid.
 local function grantRankRewards(p: any)
 	for _, id in Progression.unlocksBetween(0, p.rank) do
+		local cosmetic = string.match(id, "^Cosmetic:(.+)$")
+		if cosmetic then
+			p.cosmetics[cosmetic] = true -- rank cosmetics (e.g. the rank 22 trail)
+		end
 		local gadgetId = string.match(id, "^Gadget:(.+)$")
 		local g = gadgetId and Gadgets.ById[gadgetId]
 		if g and g.ready and g.price == 0 and not p.gadgets[g.id] then
@@ -88,6 +92,7 @@ export type HeistResult = {
 	escaped: boolean,
 	stars: number,
 	starFlags: { ghost: boolean, speedy: boolean, greedy: boolean },
+	crewHeist: boolean?,
 	cash: number,
 	elapsed: number,
 	timesCaught: number,
@@ -110,6 +115,15 @@ function ProgressionService:AwardHeist(player: Player, r: HeistResult): any
 	st.timesCaught += r.timesCaught
 	st.closeCalls += r.closeCalls
 	st.starsEarned += r.stars
+	if r.escaped and r.starFlags.ghost then
+		st.ghostRuns += 1
+	end
+	if r.escaped and r.timesCaught == 0 then
+		st.untouchableRuns += 1
+	end
+	if r.escaped and r.crewHeist then
+		st.crewHeists += 1
+	end
 
 	-- mastery
 	local rec = p.mastery[r.targetId]
@@ -174,6 +188,7 @@ function ProgressionService:AwardHeist(player: Player, r: HeistResult): any
 			nextTierName = if nextTier then nextTier.name else nil,
 			nextAt = if nextTier then nextTier.stars else nil,
 			tierUp = tierAfter > tierBefore,
+			targetName = nil,
 		},
 		bestTime = rec.bestTime,
 	}

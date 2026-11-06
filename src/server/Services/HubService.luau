@@ -257,6 +257,25 @@ function HubService:Build()
 		Net.fire(player, "OpenUI", "Shop")
 	end)
 
+	-- codes terminal (next to the shop)
+	local terminal = L.Part({
+		Name = "CodesTerminal",
+		Size = Vector3.new(3, 5, 2),
+		CFrame = o * CFrame.new(36, 2.5, 32),
+		Color = Color3.fromRGB(60, 200, 160),
+		Parent = hub,
+	})
+	L.Sign(
+		{ text = "CODES", pos = Vector3.new(36, 6.2, 32), size = Vector3.new(4, 1.4, 0.4), color = Color3.new(1, 1, 1) },
+		o,
+		hub
+	)
+	local codesPrompt = L.Prompt(terminal, "Enter a code", "Codes terminal", 0)
+	codesPrompt.MaxActivationDistance = 10
+	codesPrompt.Triggered:Connect(function(player)
+		Net.fire(player, "OpenUI", "Codes")
+	end)
+
 	-- hideout portal (south-west): opens Daily, Contracts, Hideout and Crew
 	local portal = L.Part({
 		Name = "HideoutPortal",

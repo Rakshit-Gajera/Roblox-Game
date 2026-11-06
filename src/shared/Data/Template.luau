@@ -36,6 +36,9 @@ export type Profile = {
 		timesCaught: number,
 		closeCalls: number,
 		starsEarned: number,
+		ghostRuns: number,
+		untouchableRuns: number,
+		crewHeists: number,
 	},
 	upgrades: { [string]: number }, -- upgrade id → level
 	gadgets: { [string]: boolean }, -- owned gadget ids
@@ -49,6 +52,19 @@ export type Profile = {
 	crew: CrewJobs.State, -- hired crew and side jobs (M6)
 	trophies: { [string]: number }, -- Rare+ loot item id → how many
 	bonusCharges: { [string]: number }, -- extra gadget charges for future heists
+	-- M7: flex and collections
+	catalog: { [string]: number }, -- every item ever secured → count (Loot Catalog)
+	sets: { [string]: boolean }, -- completed collection sets
+	achievements: { [string]: number }, -- achievement id → when earned (os.time)
+	titles: { [string]: boolean }, -- earned title texts
+	title: string, -- selected title ("" = rank name)
+	cosmetics: { [string]: boolean }, -- earned auras / trails
+	equipped: { Aura: string, Trail: string },
+	pity: number, -- heists in a row without Rare+ loot
+	weekly: { week: string, loot: number, tier: string },
+	codes: { [string]: boolean }, -- redeemed codes
+	likes: number, -- hideout likes received
+	likesGiven: { [string]: number }, -- userId → day number liked (one like per hideout per day)
 	funnel: { [string]: boolean }, -- onboarding steps already logged (M4)
 	firstJoin: number,
 	lastJoin: number,
@@ -71,6 +87,9 @@ function Template.new(now: number): Profile
 			timesCaught = 0,
 			closeCalls = 0,
 			starsEarned = 0,
+			ghostRuns = 0,
+			untouchableRuns = 0,
+			crewHeists = 0,
 		},
 		upgrades = { Speed = 0, Capacity = 0, Quiet = 0, Assist = 0 },
 		gadgets = {},
@@ -84,6 +103,18 @@ function Template.new(now: number): Profile
 		crew = CrewJobs.new(),
 		trophies = {},
 		bonusCharges = {},
+		catalog = {},
+		sets = {},
+		achievements = {},
+		titles = {},
+		title = "",
+		cosmetics = {},
+		equipped = { Aura = "", Trail = "" },
+		pity = 0,
+		weekly = { week = "", loot = 0, tier = "" },
+		codes = {},
+		likes = 0,
+		likesGiven = {},
 		funnel = {},
 		firstJoin = now,
 		lastJoin = now,

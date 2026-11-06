@@ -11,7 +11,41 @@
 | M4 — Hub and first-time experience | ✅ Done |
 | M5 — Co-op | ✅ Done |
 | M6 — Daily loop and hideout | ✅ Done |
-| M7 — Flex and collections | Next (then 🚀 soft launch) |
+| M7 — Flex and collections | ✅ Done |
+| 🚀 Soft launch | Ready — see **LAUNCH_CHECKLIST.md** |
+| M8 — Weekly loop and live events | Next (first post-launch update) |
+
+## M7 — What's new
+
+- **Nametags** over every player:
+  - display name with a 🥉🥈🥇💎 weekly-tier badge;
+  - "Rank 12 · *your title*" underneath;
+  - Infamy players glow pink, rank 10+ blue, rank 20+ gold.
+- **Titles** from mastery tiers ("Corner Shop Gold"), collection sets, achievements and this week's tier ("Gold Thief"). Pick one in **H → Profile**.
+- **Auras and trails** (8): earned only, from achievements, sets and ranks 22 and 27. Equip one of each in Profile.
+- **Loot Catalog** (H → Catalog): every item you've ever got out, in **5 collection sets**. Completing a set gives a title, sometimes a cosmetic, and a **permanent +2% cash** (max +10%).
+- **Achievements** (14) with cash, titles and cosmetics. Each has a **Roblox badge hook**: paste badge ids in `Config/Achievements.luau`.
+- **Pity system:** after 4 heists in a row without Rare-or-better loot, the next heist guarantees one.
+- **Announcements:** 📣 Legendary loot and completed sets go to the whole server; 🌍 **Mythic loot** and **Platinum mastery** go to *every* server (MessagingService).
+- **Weekly leaderboard** "Most Wanted" (loot secured this week, resets Monday 00:00 UTC):
+  - shown on a board in the Hub and in H → Leaders;
+  - **threshold tiers** Bronze $3k / Silver $12k / Gold $40k / Diamond $120k, each with cash and a weekly title, so everyone has something to reach;
+  - **Hall of Fame:** statues of *last* week's top 3, built from their avatars, on gold, silver and bronze pedestals in the Hub.
+- **Visit hideouts** (H → Leaders → Visit): see another player's Trophy Hall and **❤️ Like** it (once per day). Likes travel through a safe **inbox**, so nobody's save is written by another server. **Hideout of the Week** = last week's most-liked, shown in the Hub.
+- **Codes terminal** in the Hub (or H → Codes): `LOOTLAUNCH`, `SNOOZE` are set up (`Config/Codes.luau`).
+- **Group bonus:** +10% cash for members of your group once you set `GroupId` in `Config/Community.luau`.
+- **LAUNCH_CHECKLIST.md** — the soft-launch steps.
+- 7 new tests (collections, achievements, pity, weekly tiers across a Monday reset, codes): **109 total**.
+
+## M7 — Try it now
+
+- [ ] Look at your nametag (and a friend's in a 2-player test).
+- [ ] H → Profile: choose a title; it changes on your nametag. Earn the *First Getaway* achievement by escaping → equip the Rookie Sparks trail.
+- [ ] H → Catalog: watch items fill in as you play. Finish *Snack Attack* (Corner Shop commons) for a title and +2% cash.
+- [ ] H → Codes: type `lootlaunch` → $500. Type it again → "already used".
+- [ ] H → Leaders: see the weekly board. With 2 players, Visit and ❤️ Like each other's hideout.
+- [ ] Get a Legendary item out → a 📣 banner for the whole server.
+- [ ] Four heists without Rare loot → the fifth has a guaranteed Rare-or-better.
 
 ## M6 — What's new
 
@@ -202,4 +236,4 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Next steps
 
-- **M7 — Flex and collections:** nametags and titles, auras, server and cross-server announcements, weekly leaderboards with threshold rewards, Hall of Fame statues, the Loot Catalog and sets, the pity system, achievements with badge hooks, hideout decorating and visits, codes, and the group bonus. Then 🚀 soft launch.
+- 🚀 **Soft launch** with LAUNCH_CHECKLIST.md, then **M8 — Weekly loop and live events**: weekly challenges, Weekly Big Score, Armored Truck and Golden Train, weekend events, LiveOps DataStore overrides, Crews v1 and the **Bank**.

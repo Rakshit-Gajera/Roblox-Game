@@ -332,7 +332,115 @@ function UIController:Start()
 			self:OpenShop()
 		elseif name == "HubMenu" then
 			self:OpenHubMenu()
+		elseif name == "Codes" then
+			self:OpenHubMenu("Codes")
 		end
+	end)
+
+	-- rare moments for everyone (Mythic loot, Platinum mastery, sets, Diamond tier)
+	local banner = Theme.label({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 150),
+		Size = UDim2.fromOffset(820, 40),
+		TextTransparency = 1,
+		ZIndex = 35,
+		Parent = gui,
+	})
+	Theme.autoScale(banner)
+	local bannerToken = 0
+	Remotes.get("Announce").OnClientEvent:Connect(function(text: string, color: Color3, global: boolean)
+		bannerToken += 1
+		local token = bannerToken
+		banner.Text = (if global then "🌍 " else "📣 ") .. text
+		banner.TextColor3 = color
+		banner.TextTransparency = 0
+		Theme.pop(banner, 0.3)
+		controllers.FeedbackController:Play("StarPop")
+		task.delay(5, function()
+			if token == bannerToken then
+				TweenService:Create(banner, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+			end
+		end)
+	end)
+
+	Remotes.get("Leaderboard").OnClientEvent:Connect(function(data: any)
+		hubMenu.leaderboard = data
+		if hubMenu:IsOpen() and hubMenu.tab == "Leaders" then
+			hubMenu:Render()
+		end
+	end)
+
+	-- visiting someone's hideout: their Trophy Hall + a Like button
+	Remotes.get("HideoutView").OnClientEvent:Connect(function(v: any)
+		local pop = Theme.panel({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(460, 360),
+			ZIndex = 60,
+			Parent = gui,
+		})
+		Theme.autoScale(pop)
+		Theme.label({
+			Position = UDim2.fromOffset(12, 10),
+			Size = UDim2.new(1, -24, 0, 34),
+			Text = v.name .. "'s Hideout",
+			TextColor3 = Theme.Colors.Gold,
+			ZIndex = 61,
+			Parent = pop,
+		})
+		Theme.label({
+			Position = UDim2.fromOffset(12, 46),
+			Size = UDim2.new(1, -24, 0, 22),
+			Text = string.format("Rank %d · %s · ❤️ %d · earns $%d/h", v.rank, v.title, v.likes, v.rate),
+			TextColor3 = Theme.Colors.TextDim,
+			ZIndex = 61,
+			Parent = pop,
+		})
+		local names = {}
+		for _, t in v.trophies do
+			table.insert(names, t.name .. " (" .. t.rarity .. ")")
+		end
+		Create("TextLabel", {
+			Position = UDim2.fromOffset(16, 76),
+			Size = UDim2.new(1, -32, 1, -150),
+			BackgroundTransparency = 1,
+			Font = Theme.BodyFont,
+			TextSize = 17,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Theme.Colors.Text,
+			Text = if #names > 0
+				then "🏛 Trophy Hall:\n" .. table.concat(names, "\n")
+				else "No trophies on display yet.",
+			ZIndex = 61,
+			Parent = pop,
+		})
+		local like = Theme.button({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 16, 1, -14),
+			Size = UDim2.fromOffset(200, 50),
+			Text = "❤️ Like",
+			BackgroundColor3 = Color3.fromRGB(230, 80, 120),
+			ZIndex = 61,
+			Parent = pop,
+		})
+		like.Activated:Connect(function()
+			Remotes.get("RequestHideout"):FireServer("like", v.userId)
+			pop:Destroy()
+		end)
+		local closeB = Theme.button({
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -16, 1, -14),
+			Size = UDim2.fromOffset(160, 50),
+			Text = "Close",
+			BackgroundColor3 = Theme.Colors.PanelLight,
+			ZIndex = 61,
+			Parent = pop,
+		})
+		closeB.Activated:Connect(function()
+			pop:Destroy()
+		end)
 	end)
 
 	Remotes.get("Toast").OnClientEvent:Connect(function(text: string, color: Color3?)

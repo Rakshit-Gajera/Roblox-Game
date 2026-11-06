@@ -29,6 +29,7 @@ local Daily = require(Shared.Logic.Daily)
 local Hideout = require(Shared.Logic.Hideout)
 local CrewJobs = require(Shared.Logic.CrewJobs)
 local Theme = require(script.Parent.Theme)
+local FlexTabs = require(script.Parent.FlexTabs)
 
 local C = Theme.Colors
 
@@ -55,8 +56,12 @@ function HubMenu.new(gui: ScreenGui, playSound: (string) -> (), serverNow: () ->
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			if self.overlay.Visible then
-				self:Render() -- keep countdowns ticking
+			-- keep countdowns ticking (not on tabs with typing or nothing to count)
+			if
+				self.overlay.Visible
+				and (self.tab == "Daily" or self.tab == "Contracts" or self.tab == "Hideout" or self.tab == "Crew")
+			then
+				self:Render()
 			end
 		end
 	end)
@@ -663,10 +668,10 @@ function HubMenu.Render(self: any)
 		self.playSound("UiClick")
 		self:Close()
 	end)
-	for i, name in { "Daily", "Contracts", "Hideout", "Crew" } do
+	for i, name in { "Daily", "Contracts", "Hideout", "Crew", "Profile", "Catalog", "Leaders", "Codes" } do
 		local b = Theme.button({
-			Position = UDim2.fromOffset(20 + (i - 1) * 150, 62),
-			Size = UDim2.fromOffset(140, 40),
+			Position = UDim2.fromOffset(16 + (i - 1) * 91, 62),
+			Size = UDim2.fromOffset(86, 40),
 			Text = name,
 			BackgroundColor3 = if self.tab == name then C.Accent else C.PanelLight,
 			ZIndex = 42,
@@ -700,6 +705,11 @@ function HubMenu.Render(self: any)
 		self:RenderContracts(list, p, now)
 	elseif self.tab == "Hideout" then
 		self:RenderHideout(list, p, now)
+	elseif (FlexTabs :: any)[self.tab] then
+		(FlexTabs :: any)[self.tab](self, list, p, now)
+		if self.tab == "Leaders" and not self.leaderboard then
+			Remotes.get("RequestLeaderboard"):FireServer()
+		end
 	else
 		self:RenderCrew(list, p, now)
 	end

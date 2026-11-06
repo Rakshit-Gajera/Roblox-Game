@@ -774,6 +774,8 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		)
 	)
 
+	-- pity (prompt §4.7): a crew member with a long dry streak gets a guaranteed Rare+
+	heist.pity = services.FlexService:PityFor(players)
 	services.LootService:SpawnLoot(heist)
 	services.GuardService:SpawnGuards(heist, guardTypes, visionMult)
 	services.CameraService:Spawn(heist)
@@ -978,6 +980,11 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			result.total = math.floor(result.total * (1 + mastery) + 0.5)
 			table.insert(result.factors, { label = "Mastery", mult = 1 + mastery })
 		end
+		-- collection sets and Roblox group membership (FlexService)
+		for _, factor in services.FlexService:CashFactors(player) do
+			result.total = math.floor(result.total * factor.mult + 0.5)
+			table.insert(result.factors, factor)
+		end
 		return result
 	end
 
@@ -1037,8 +1044,27 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			closeCalls = run.stats.closeCalls,
 			lootSecured = heist.securedValue,
 			withFriends = run.withFriends,
+			crewHeist = heist.partySize > 1,
 		})
 		local best = if progress then progress.bestTime else nil
+
+		-- flex: Loot Catalog, sets, pity, rare-loot announcements, mastery titles, weekly board
+		local allIds = {}
+		local gotRare = false
+		for _, it in heist.secured do
+			table.insert(allIds, it.id)
+			if it.rarity ~= "Common" then
+				gotRare = true
+			end
+		end
+		services.FlexService:AfterHeist(player, {
+			items = allIds,
+			gotRare = gotRare,
+			targetName = heist.target.displayName,
+			masteryTierUp = progress ~= nil and progress.mastery.tierUp,
+			masteryTierName = progress and progress.mastery.tierName,
+		})
+		services.LeaderboardService:AddLoot(player, heist.securedValue)
 
 		-- daily loop: Rare+ loot becomes trophies; the heist counts towards contracts
 		local rareIds = {}

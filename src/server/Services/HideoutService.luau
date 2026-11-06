@@ -146,11 +146,62 @@ function HideoutService:CollectCrafts(player: Player)
 	services.DataService:Changed(player)
 end
 
+-- ── visits and likes (prompt §8) ────────────────────────────────────────
+
+--- Show another player's Trophy Hall (players in this server).
+function HideoutService:Visit(player: Player, userId: number)
+	local target = game:GetService("Players"):GetPlayerByUserId(userId)
+	local tp = target and profileOf(target)
+	if not target or not tp then
+		return services.HeistService:Toast(player, "That thief isn't here right now.")
+	end
+	local shown = {}
+	for _, t in Hideout.displayed(tp.hideout, tp.trophies) do
+		table.insert(shown, { name = t.name, rarity = t.rarity })
+	end
+	Net.fire(player, "HideoutView", {
+		userId = userId,
+		name = target.DisplayName,
+		rank = tp.rank,
+		title = services.FlexService:TitleText(tp),
+		likes = tp.likes,
+		trophies = shown,
+		rate = Hideout.ratePerHour(tp.hideout, tp.trophies),
+	})
+end
+
+--- Like someone's hideout (once per hideout per day). Goes through their inbox (prompt §14.5).
+function HideoutService:Like(player: Player, userId: number)
+	local p = profileOf(player)
+	if not p or userId == player.UserId then
+		return
+	end
+	local today = math.floor(os.time() / 86400)
+	local key = tostring(userId)
+	if p.likesGiven[key] == today then
+		return services.HeistService:Toast(player, "You already liked that hideout today.")
+	end
+	p.likesGiven[key] = today
+	services.DataService:SendInbox(userId, { kind = "like", from = player.DisplayName })
+	services.HeistService:Toast(player, "❤️ Liked!", GOOD)
+	services.DataService:Changed(player)
+end
+
 function HideoutService:Init(s)
 	services = s
 end
 
 function HideoutService:Start()
+	-- likes arrive through the inbox; only the owner's own session applies them
+	services.DataService:OnInbox("like", function(player: Player, msg: any)
+		local p = profileOf(player)
+		if p then
+			p.likes += 1
+			services.LeaderboardService:LikeReceived(player)
+			services.HeistService:Toast(player, "❤️ " .. tostring(msg.from) .. " liked your hideout!", GOOD)
+			services.DataService:Changed(player)
+		end
+	end)
 	Net.on("RequestHideout", { rate = { 6, 2 } }, function(player, action, arg)
 		if action == "collect" then
 			self:Collect(player)
@@ -160,6 +211,10 @@ function HideoutService:Start()
 			self:Craft(player, arg)
 		elseif action == "collectCrafts" then
 			self:CollectCrafts(player)
+		elseif action == "visit" and typeof(arg) == "number" then
+			self:Visit(player, arg)
+		elseif action == "like" and typeof(arg) == "number" then
+			self:Like(player, arg)
 		else
 			Net.reject(player, "RequestHideout", "bad action")
 		end

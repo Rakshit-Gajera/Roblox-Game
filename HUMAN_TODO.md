@@ -20,7 +20,7 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 - [ ] Publish the place to Roblox once (File → Publish to Roblox). Saving only works in published games.
 - [ ] In Studio: **Home → Game Settings → Security → Enable Studio Access to API Services** → On. This lets play tests use DataStores.
 
-## Before soft launch (M7)
+## Before soft launch (M7) — see LAUNCH_CHECKLIST.md for the full list
 
 - [ ] Create the Roblox **group** for the game (for the +10% group bonus) and send me the group ID.
 - [ ] Create **badges** (Creator Dashboard → your experience → Associated Items → Badges). I'll list which ones and their names.

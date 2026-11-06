@@ -60,6 +60,11 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D37 | **Crew rewards are rolled when the job starts and saved.** | Rejoining or server-hopping can't reroll a reward (server authority). |
 | D38 | **Everyone in a crew gets the trophies** from loot secured together, and contracts count per player. | Co-op should never feel like it costs you collection progress. |
 | D39 | **Daily bonuses multiply the whole payout** (first win ×2, Hot Target ×2), using the formula's existing `dailyBonus`. | Matches §12 and stays visible on the recap's factor line. |
+| D40 | **Hideout decorating (grid furniture) is deferred** to UPDATE_PLAN; visits and likes ship now on top of the Trophy Hall. | §16.7: decorating is a big feature on its own. Visits + likes + Hideout of the Week already deliver the "flex your hideout" loop. |
+| D41 | **Likes travel through a per-player inbox DataStore** ("Inbox_v1"), drained by the owner's own session on join and every minute. One like per hideout per day. | §14.5: never write into another player's locked profile. The same inbox will carry crew-chest contributions (M8) and raid results (M11). |
+| D42 | **Weekly tiers are thresholds, not ranks** (Bronze/Silver/Gold/Diamond by loot secured), plus a top-50 board and last week's top 3 as statues. | §9: everyone has something to reach, not just the top 100. |
+| D43 | **Everyone in a crew records all secured items** in their Loot Catalog. | Same reasoning as trophies (D38): co-op never costs collection progress. |
+| D44 | **Cross-server announcements only for Mythic loot and Platinum mastery**, throttled to one per 10 s per server and off in Studio. | MessagingService limits; the rarest moments only, so they stay special. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner
