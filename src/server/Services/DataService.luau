@@ -121,6 +121,13 @@ function DataService:Changed(player: Player)
 		gadgets = d.gadgets,
 		loadout = d.loadout,
 		specialty = d.specialty,
+		daily = d.daily,
+		hideout = d.hideout,
+		crew = d.crew,
+		trophies = d.trophies,
+		bonusCharges = d.bonusCharges,
+		hotTarget = services.DailyService:HotTarget(),
+		serverTime = os.time(), -- the client uses this to count down timers
 		mastery = d.mastery,
 		rest = { bonus = d.rest.bonus, heistsLeft = d.rest.heistsLeft },
 		stats = d.stats,

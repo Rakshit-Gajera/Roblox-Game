@@ -6,6 +6,10 @@
 	in Data/Migrations.STEPS.
 ]]
 
+local Daily = require(script.Parent.Parent.Logic.Daily)
+local Hideout = require(script.Parent.Parent.Logic.Hideout)
+local CrewJobs = require(script.Parent.Parent.Logic.CrewJobs)
+
 local Template = {}
 
 Template.VERSION = 1
@@ -40,6 +44,11 @@ export type Profile = {
 	rest: { bonus: number, heistsLeft: number, lastSeen: number },
 	unlocksSeen: { [string]: boolean },
 	specialty: string, -- "" until chosen (rank 5+), see Config/Specialties
+	daily: Daily.State, -- calendar, streak, contracts, safe (M6)
+	hideout: Hideout.State, -- Trophy Hall income, Gadget Lab (M6)
+	crew: CrewJobs.State, -- hired crew and side jobs (M6)
+	trophies: { [string]: number }, -- Rare+ loot item id → how many
+	bonusCharges: { [string]: number }, -- extra gadget charges for future heists
 	funnel: { [string]: boolean }, -- onboarding steps already logged (M4)
 	firstJoin: number,
 	lastJoin: number,
@@ -70,6 +79,11 @@ function Template.new(now: number): Profile
 		rest = { bonus = 0, heistsLeft = 0, lastSeen = now },
 		unlocksSeen = {},
 		specialty = "",
+		daily = Daily.new(),
+		hideout = Hideout.new(now),
+		crew = CrewJobs.new(),
+		trophies = {},
+		bonusCharges = {},
 		funnel = {},
 		firstJoin = now,
 		lastJoin = now,

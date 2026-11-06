@@ -9,8 +9,41 @@
 | M2 — Variety | ✅ Done (playtested: "all good") |
 | M3 — Progression and saving | ✅ Done |
 | M4 — Hub and first-time experience | ✅ Done |
-| M5 — Co-op | ✅ Done — ⏸ **waiting for your playtest with friends** |
-| M6 — Daily loop and hideout | Next |
+| M5 — Co-op | ✅ Done |
+| M6 — Daily loop and hideout | ✅ Done |
+| M7 — Flex and collections | Next (then 🚀 soft launch) |
+
+## M6 — What's new
+
+Open the **Hideout & Daily** menu with **H**, the purple portal in the Hub, or the button on your profile card (it turns gold when something is waiting).
+
+- **Daily tab**
+  - **7-day reward calendar**: day 7 is the big one ($1,000 + 2 safe keys). It advances one step each day you claim, and **missing days never resets it**.
+  - **Login streak** with **one free shield per week** (it covers one missed day).
+  - **Comeback gift** after 3+ days away.
+  - **Mystery Safe**: one free crack every day, plus keys, with the **odds shown** (no Robux, ever).
+- **Contracts tab:** 3 new contracts every day (e.g. "Get the Ghost star 2 times", "Secure $1,200 of loot") with **one free reroll**. They pay out the moment you finish.
+- **First win of the day pays ×2**, and the **Hot Target of the Day pays ×2** (shown on the Hub's daily board and in Next Up).
+- **Hideout tab**
+  - **Trophy Hall**: every Rare-or-better item you get out becomes a trophy. Your best ones are displayed and visitors pay to see them (Rare $25/h up to Mythic $400/h). Storage fills in **~8 hours** and then just stops — never lost.
+  - **Gadget Lab**: craft bonus gadget charges on a timer (15–30 min).
+  - **Upgrades**: Trophy Hall, Gadget Lab and Crew Lounge.
+- **Crew tab:** start with **Fingers Flynn** and hire **Grandma Grit**, **Pixel** and **Big Lou**. Send them on **30 min / 2 h / 8 h** side jobs; they return with cash, gadget charges and sometimes a trophy. The reward is decided when they leave, so rejoining can't reroll it.
+- **Bonus gadget charges** from the calendar, safe, lab and crew are added to your loadout gadgets at the start of your next heist.
+- **Next Up** now also shows tomorrow's reward, your closest contract, crew return time, Trophy Hall storage, the Hot Target and the first-win bonus.
+- **Profile card** in the Hub: rank, XP to the next unlock, cash, specialty, plus "🎁 Reward ready!" and "👥 Crew is back!" reminders.
+- New players' first recap now points to the daily reward and the first crew job (onboarding funnel: Day1RewardClaimed, CrewJobSent).
+- 13 new tests use **simulated dates**: streaks, shields across weeks, calendar never resetting, the comeback after 3 days, contract rerolls, Trophy Hall filling and capping, crafting, crew jobs, and "come back after 8 hours".
+
+## M6 — Try it now
+
+- [ ] Press **H** in the Hub → Daily → claim Day 1. Crack the Mystery Safe.
+- [ ] Contracts tab: try a reroll; finish a contract in a heist and watch the "CONTRACT DONE" toast.
+- [ ] Win your first heist of the day: the recap shows "Daily bonus ×2".
+- [ ] Get a Rare+ item out → Hideout tab shows it on display and the storage starts filling.
+- [ ] Crew tab: send Fingers Flynn on a Quick Snatch (30 min). Come back later and collect.
+- [ ] Gadget Lab: craft Donut charges (15 min) → collect → start a heist with extra donuts.
+- [ ] (With saving on) leave for a few hours and come back: storage is fuller, the crew is back, and maybe a new day's reward is waiting.
 
 ## M5 — What's new
 
@@ -169,4 +202,4 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Next steps
 
-- After your co-op playtest: tune M5, then **M6 — Daily loop and hideout**: daily rewards, streak shield, contracts, first-win bonus, Hot Target, Mystery Safe, comeback gift, Hideout v1 (Trophy Hall income, Gadget Lab) and crew side jobs.
+- **M7 — Flex and collections:** nametags and titles, auras, server and cross-server announcements, weekly leaderboards with threshold rewards, Hall of Fame statues, the Loot Catalog and sets, the pity system, achievements with badge hooks, hideout decorating and visits, codes, and the group bonus. Then 🚀 soft launch.

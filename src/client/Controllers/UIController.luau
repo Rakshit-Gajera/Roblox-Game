@@ -22,6 +22,7 @@ local HUD = require(UI.HUD)
 local Recap = require(UI.Recap)
 local Shop = require(UI.Shop)
 local ProfileCard = require(UI.ProfileCard)
+local HubMenu = require(UI.HubMenu)
 
 local UIController = {} :: any
 local controllers: any
@@ -33,6 +34,8 @@ local hud: any
 local recap: any
 local shop: any
 local profileCard: any
+local hubMenu: any
+local profileReceivedAt = 0
 local profile: any = nil
 local bigLabel: TextLabel
 local bigSub: TextLabel
@@ -134,6 +137,15 @@ function UIController:OpenShop()
 	end
 end
 
+function UIController:OpenHubMenu(tab: string?)
+	if hubMenu and not self:IsInHeist() then
+		if shop then
+			shop:Close()
+		end
+		hubMenu:Open(tab)
+	end
+end
+
 function UIController:IsInHeist(): boolean
 	return state ~= nil and state.phase ~= "Ended"
 end
@@ -196,7 +208,16 @@ function UIController:Start()
 			Remotes.get("RequestLeaveHeist"):FireServer()
 		end,
 	})
-	profileCard = ProfileCard.new(gui)
+	hubMenu = HubMenu.new(gui, function(name)
+		controllers.FeedbackController:Play(name)
+	end, function()
+		-- server time now = last synced server time + time since then
+		local p = profile
+		return if p and p.serverTime then p.serverTime + (os.clock() - profileReceivedAt) else os.time()
+	end)
+	profileCard = ProfileCard.new(gui, function()
+		self:OpenHubMenu()
+	end)
 	shop = Shop.new(gui, function(name)
 		controllers.FeedbackController:Play(name)
 	end)
@@ -259,7 +280,9 @@ function UIController:Start()
 
 	Remotes.get("ProfileSync").OnClientEvent:Connect(function(p: any)
 		profile = p
+		profileReceivedAt = os.clock()
 		shop:SetProfile(p)
+		hubMenu:SetProfile(p)
 		profileCard:Update(p)
 	end)
 
@@ -307,6 +330,8 @@ function UIController:Start()
 	Remotes.get("OpenUI").OnClientEvent:Connect(function(name: string)
 		if name == "Shop" then
 			self:OpenShop()
+		elseif name == "HubMenu" then
+			self:OpenHubMenu()
 		end
 	end)
 
@@ -317,6 +342,15 @@ function UIController:Start()
 	-- Enter / gamepad A on the recap = play again
 	UserInputService.InputBegan:Connect(function(io, processed)
 		if processed then
+			return
+		end
+		if io.KeyCode == Enum.KeyCode.H and not self:IsInHeist() then
+			if hubMenu:IsOpen() then
+				hubMenu:Close()
+			else
+				recap:Hide()
+				self:OpenHubMenu()
+			end
 			return
 		end
 		if not recap:IsOpen() then
@@ -345,6 +379,9 @@ function UIController:Start()
 
 	RunService.RenderStepped:Connect(function()
 		profileCard:SetVisible(profile ~= nil and not self:IsInHeist() and not recap:IsOpen())
+		if hubMenu:IsOpen() and self:IsInHeist() then
+			hubMenu:Close()
+		end
 		local s = state
 		if not s then
 			return

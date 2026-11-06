@@ -13,6 +13,8 @@ local Format = require(Shared.Util.Format)
 local Ranks = require(Shared.Config.Ranks)
 local Specialties = require(Shared.Config.Specialties)
 local Progression = require(Shared.Logic.Progression)
+local Daily = require(Shared.Logic.Daily)
+local CrewJobs = require(Shared.Logic.CrewJobs)
 local Theme = require(script.Parent.Theme)
 
 local C = Theme.Colors
@@ -20,11 +22,11 @@ local C = Theme.Colors
 local ProfileCard = {}
 ProfileCard.__index = ProfileCard
 
-function ProfileCard.new(gui: ScreenGui)
+function ProfileCard.new(gui: ScreenGui, onOpenMenu: () -> ())
 	local self = setmetatable({}, ProfileCard) :: any
 	local card = Theme.panel({
 		Position = UDim2.fromOffset(12, 62),
-		Size = UDim2.fromOffset(270, 132),
+		Size = UDim2.fromOffset(270, 176),
 		Visible = false,
 		Parent = gui,
 	})
@@ -82,6 +84,15 @@ function ProfileCard.new(gui: ScreenGui)
 		Text = "",
 		Parent = card,
 	})
+	local menuButton = Theme.button({
+		Position = UDim2.fromOffset(12, 132),
+		Size = UDim2.new(1, -24, 0, 36),
+		Text = "📅 Hideout & Daily (H)",
+		BackgroundColor3 = C.Accent,
+		Parent = card,
+	})
+	menuButton.Activated:Connect(onOpenMenu)
+	self.menuButton = menuButton
 	return self
 end
 
@@ -120,6 +131,18 @@ function ProfileCard.Update(self: any, p: any)
 	if p.rest and p.rest.heistsLeft > 0 and p.rest.bonus > 0 then
 		table.insert(extras, string.format("Rested +%d%% XP", math.floor(p.rest.bonus * 100 + 0.5)))
 	end
+	-- things waiting for you (prompt §3: a reason to come back)
+	local now = p.serverTime or os.time()
+	if p.daily and Daily.canClaim(p.daily, now) then
+		table.insert(extras, "🎁 Reward ready!")
+	end
+	if p.crew then
+		local back = CrewJobs.nextReturn(p.crew, now)
+		if back ~= nil and back <= 0 then
+			table.insert(extras, "👥 Crew is back!")
+		end
+	end
+	self.menuButton.BackgroundColor3 = if #extras > 0 then C.Gold else C.Accent
 	if p.saving == false then
 		table.insert(extras, "Saving off (Studio)")
 	end

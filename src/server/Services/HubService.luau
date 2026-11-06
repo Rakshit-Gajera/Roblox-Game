@@ -257,6 +257,29 @@ function HubService:Build()
 		Net.fire(player, "OpenUI", "Shop")
 	end)
 
+	-- hideout portal (south-west): opens Daily, Contracts, Hideout and Crew
+	local portal = L.Part({
+		Name = "HideoutPortal",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.6, 10, 10),
+		CFrame = o * CFrame.new(-26, 5, 32) * CFrame.Angles(0, math.rad(90), 0),
+		Color = Color3.fromRGB(150, 90, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.25,
+		Parent = hub,
+	})
+	L.Sign({
+		text = "HIDEOUT & DAILY",
+		pos = Vector3.new(-26, 11.5, 32),
+		size = Vector3.new(12, 2.2, 0.4),
+		color = Color3.fromRGB(220, 190, 255),
+	}, o, hub)
+	local portalPrompt = L.Prompt(portal, "Enter", "Hideout, daily rewards & crew", 0)
+	portalPrompt.MaxActivationDistance = 12
+	portalPrompt.Triggered:Connect(function(player)
+		Net.fire(player, "OpenUI", "HubMenu")
+	end)
+
 	-- lights so the plaza glows at dusk
 	for _, pos in { Vector3.new(-30, 14, 20), Vector3.new(30, 14, 20), Vector3.new(0, 14, -20) } do
 		local lamp = L.Part({
@@ -288,7 +311,12 @@ local function refreshBoards()
 	dailyText.Text = if m
 		then string.format("%s — %s (cash ×%.2f)", m.name, m.description, m.cashMultiplier)
 		else "?"
-	dailyCountdown.Text = "Next modifier in " .. TimeKeys.formatDuration(TimeKeys.nextDayReset(now) - now)
+	local hot = services.DailyService:HotTarget(now)
+	local hotName = if hot then Targets.ById[hot].displayName else "?"
+	dailyCountdown.Text = "🔥 Hot Target: "
+		.. hotName
+		.. " (×2)  ·  New day in "
+		.. TimeKeys.formatDuration(TimeKeys.nextDayReset(now) - now)
 end
 
 function HubService:Init(s)

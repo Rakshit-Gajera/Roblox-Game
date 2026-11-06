@@ -179,6 +179,26 @@ function ProgressionService:AwardHeist(player: Player, r: HeistResult): any
 	}
 end
 
+--- Give XP from outside heists (contracts, Mystery Safe). Returns the new ranks reached.
+function ProgressionService:AddXp(player: Player, amount: number): { number }
+	local p = profileOf(player)
+	if not p or amount <= 0 then
+		return {}
+	end
+	local ups = Progression.addXp(p, amount)
+	for _, newRank in ups do
+		local def = Ranks.get(newRank)
+		services.TelemetryService:Progression(player, "Rank", newRank, def.name)
+		services.HeistService:Toast(player, "RANK UP! " .. def.name, Color3.fromRGB(255, 210, 60))
+	end
+	if #ups > 0 then
+		grantRankRewards(p)
+	end
+	services.EconomyService:UpdateLeaderstats(player)
+	services.DataService:Changed(player)
+	return ups
+end
+
 --- Next Up lines about progression (rank, upgrades, mastery, rest) for the recap.
 function ProgressionService:NextUpLines(player: Player, targetId: string): { string }
 	local p = profileOf(player)

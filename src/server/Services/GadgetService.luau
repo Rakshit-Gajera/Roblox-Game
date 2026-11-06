@@ -35,6 +35,22 @@ function GadgetService:SetupRun(run: any, loadout: { string })
 			table.insert(run.gadgets, { id = id, charges = if id == "Donut" then 0 else def.usesPerHeist })
 		end
 	end
+	-- bonus charges from the daily calendar, Mystery Safe, Gadget Lab and crew jobs are used now
+	local p = services.DataService:Get(run.player)
+	if p then
+		for _, g in run.gadgets do
+			local bonus = p.bonusCharges[g.id] or 0
+			if bonus > 0 then
+				if g.id == "Donut" then
+					run.donuts += bonus
+				else
+					g.charges += bonus
+				end
+				p.bonusCharges[g.id] = nil
+			end
+		end
+		services.DataService:Changed(run.player)
+	end
 end
 
 --- For the HUD: { {id, charges} } with the Donut showing your donut count.

@@ -114,6 +114,21 @@ Loot spots and typical values. A spot rolls a rarity first (weights below × the
 
 Lights Out 1.2 · Slippery Floors 1.15 · Butterfingers 1.15 · Double Trouble 1.0 (but every loot spot, each worth ×1.5) · Tiny Thieves 1.1 · Dog Day 1.25 · Speed Run 1.0 (+50% with the Speedy star).
 
+## Daily loop (M6)
+
+| System | Numbers |
+|---|---|
+| Calendar | $150 · $250 · 3 Donut charges · $400 · 1 safe key · $600 · $1,000 + 2 keys |
+| Contracts | 3/day, ~$300–450 + ~100 XP each (reward scales with the amount asked); 1 free reroll |
+| First win / Hot Target | ×2 payout each (they stack: ×4 on a first win at the Hot Target) |
+| Mystery Safe | $150 40% · $400 25% · 3 Donuts 15% · 150 XP 12% · $1,500 6% · $5,000 2% |
+| Comeback (3+ days away) | $750 + 1 safe key |
+| Trophy Hall | Rare $25/h · Epic $60/h · Legendary $150/h · Mythic $400/h; 3/5/8/12 slots; storage = 8 h of income |
+| Room upgrades | Trophy Hall $1,500 / $4,000 / $10,000 · Gadget Lab $2,500 / $7,000 · Crew Lounge $1,200 / $3,500 / $9,000 |
+| Crew jobs | 30 min $80–160 · 2 h $300–550 · 8 h $1,200–2,000 (+charge/trophy chances); hires $1,500 / $3,500 / $6,000 |
+
+These are new cash *sinks* (rooms, hires, crafting) as well as sources, which helps with the "cash piles up after an hour" gap noted in M3.
+
 ## Gadgets (M3)
 
 | Gadget | Rank | Price | Uses per heist | Effect |

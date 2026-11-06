@@ -55,6 +55,11 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D32 | **Only the party leader starts heists** (vans and Play Again); quick-match pads start whoever is standing on them. Under-ranked members are skipped with a message. | One clear decision-maker avoids double-starts; pads give strangers an easy way to team up. |
 | D33 | **Thrown bags are caught by teammates within 4.5 studs** mid-flight (merged into their bag). | Makes "throw it to me!" a real co-op move without fiddly aiming. |
 | D34 | **Objective bonus only in co-op** (+5% per objective you completed, max +25%). | "Equal shares plus a small bonus" (§5) without changing solo payouts. |
+| D35 | **Hideout v1 is a menu, not a walkable place** (Hub portal → Hideout tab). | Income, crafting and crew are the retention core and ship now; the walkable, decoratable hideout with visits and likes is M7, built on the same saved data. |
+| D36 | **Trophy Hall auto-displays your best trophies** (no manual placement yet). | Simplest fun version; manual placement comes with decorating (M7). |
+| D37 | **Crew rewards are rolled when the job starts and saved.** | Rejoining or server-hopping can't reroll a reward (server authority). |
+| D38 | **Everyone in a crew gets the trophies** from loot secured together, and contracts count per player. | Co-op should never feel like it costs you collection progress. |
+| D39 | **Daily bonuses multiply the whole payout** (first win ×2, Hot Target ×2), using the formula's existing `dailyBonus`. | Matches §12 and stays visible on the recap's factor line. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

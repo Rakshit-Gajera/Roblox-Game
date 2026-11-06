@@ -28,6 +28,9 @@ local NAMES = {
 	"RequestPartyLeave", -- ()
 	"RequestPing", -- (position: Vector3) — jailed or not, point something out to your crew
 	"RequestLeaveHeist", -- () — give up this heist and go back to the Hub
+	"RequestDaily", -- (action: "claim"|"comeback"|"safe"|"reroll", arg)
+	"RequestHideout", -- (action: "collect"|"upgrade"|"craft"|"collectCrafts", arg)
+	"RequestCrew", -- (action: "hire"|"send"|"collect", memberId, jobId)
 
 	-- server → client
 	"HeistState", -- (state: Types.HeistStatePayload)

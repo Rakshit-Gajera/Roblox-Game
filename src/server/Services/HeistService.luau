@@ -970,6 +970,8 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			partySize = heist.partySize,
 			stars = grade.stars,
 			infamy = services.ProgressionService:Infamy(player),
+			-- first win of the day ×2, Hot Target ×2 (DailyService uses up the first win here)
+			dailyBonus = (services.DailyService:HeistBonus(player, heist.target.id, success)),
 		})
 		local mastery = services.ProgressionService:MasteryBonus(player, heist.target.id)
 		if mastery > 0 then
@@ -1037,9 +1039,41 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			withFriends = run.withFriends,
 		})
 		local best = if progress then progress.bestTime else nil
-		local nextUp = nextUpLines(heist, grade, success, best)
-		for i, line in services.ProgressionService:NextUpLines(player, heist.target.id) do
-			table.insert(nextUp, i, line) -- progression goals first
+
+		-- daily loop: Rare+ loot becomes trophies; the heist counts towards contracts
+		local rareIds = {}
+		for _, it in heist.secured do
+			if it.rarity ~= "Common" then
+				table.insert(rareIds, it.id)
+			end
+		end
+		services.HideoutService:AddTrophies(player, rareIds)
+		services.DailyService:ApplyHeist(player, {
+			escapes = if success then 1 else 0,
+			stars = grade.stars,
+			ghost = if grade.ghost then 1 else 0,
+			loot = heist.securedValue,
+			rares = #rareIds,
+			objectives = run.objectivesDone,
+			donuts = run.stats.donutsThrown,
+			untouchable = if success and run.stats.timesCaught == 0 then 1 else 0,
+			crewHeists = if success and heist.partySize > 1 then 1 else 0,
+		})
+
+		-- Next Up (open-loop rule): what's waiting, most important first, then missing stars
+		local nextUp = {}
+		local function add(lines: { string })
+			for _, line in lines do
+				table.insert(nextUp, line)
+			end
+		end
+		add(services.ProgressionService:NextUpLines(player, heist.target.id))
+		add(services.DailyService:NextUpLines(player))
+		add(services.CrewJobService:NextUpLines(player))
+		add(services.HideoutService:NextUpLines(player))
+		add(nextUpLines(heist, grade, success, best))
+		while #nextUp > 8 do
+			table.remove(nextUp)
 		end
 
 		local recap: Types.RecapPayload = {
