@@ -153,6 +153,15 @@ function HUD.new(gui: ScreenGui, actions: Actions)
 		Parent = goals,
 	})
 	self.securedBar = bar(goals, UDim2.fromOffset(10, 58), UDim2.new(1, -20, 0, 10), C.Cash)
+	-- status line under the goals: cameras offline, disguise timer
+	self.statusLabel = Theme.label({
+		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.new(0, 0, 1, 6),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromRGB(140, 230, 160),
+		Text = "",
+		Parent = goals,
+	})
 	self.stars = {}
 	for i, name in { "Ghost", "Speedy", "Greedy" } do
 		local chip = Create("Frame", {
@@ -284,6 +293,15 @@ end
 
 function HUD.Update(self: any, s: Types.HeistStatePayload, elapsed: number)
 	self.targetLabel.Text = string.upper(s.targetName)
+		.. (if s.modifierName then "  ·  " .. string.upper(s.modifierName) else "")
+	local status = {}
+	if s.camerasOff then
+		table.insert(status, "📷 Cameras off " .. TimeKeys.formatClock(s.camerasOff))
+	end
+	if s.disguise then
+		table.insert(status, "🧹 Disguised " .. TimeKeys.formatClock(s.disguise))
+	end
+	self.statusLabel.Text = table.concat(status, "   ")
 	self.timerLabel.Text = TimeKeys.formatClock(elapsed) .. "  /  " .. TimeKeys.formatClock(s.parTime)
 	self.timerLabel.TextColor3 = if elapsed <= s.parTime then C.Text else C.Alarm
 

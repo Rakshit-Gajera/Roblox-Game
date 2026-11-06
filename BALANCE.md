@@ -38,3 +38,13 @@ XP to the next rank = `round(120 × 1.16^(rank−1), tens)`: 120, 140, 160, 190,
 
 - Early game: something unlocks every **5–10 minutes**.
 - Later: every **20–30 minutes**.
+
+## Jewelry Store (M2)
+
+- Target multiplier ×1.6. Loot: 6 cases (Common–Legendary jewelry), 2 vault spots (Gold Bar 300 → Moonstone Egg 4000), register, windows, office. A typical run spawns ~$1,800–2,600 before the multiplier.
+- Greedy star: 60% of spawned value, so you need cases *and* the vault (or the vault plus several cases).
+- Mini-game difficulty (Config/Heist.Objectives): cases 2 pins / 9 s, back door 3 pins / 11 s, Corner Shop safe 2 numbers / 16 s, vault 3 numbers / 22 s, terminal 4 wires / 14 s.
+
+## Daily modifiers (cash ×)
+
+Lights Out 1.2 · Slippery Floors 1.15 · Butterfingers 1.15 · Double Trouble 1.0 (but every loot spot, each worth ×1.5) · Tiny Thieves 1.1 · Dog Day 1.25 · Speed Run 1.0 (+50% with the Speedy star).

@@ -12,6 +12,8 @@ local ORDER = {
 	"LayoutBuilder",
 	"LootService",
 	"GuardService",
+	"CameraService",
+	"EventService",
 	"ObjectiveService",
 	"HeistService",
 }

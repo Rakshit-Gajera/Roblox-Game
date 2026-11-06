@@ -5,52 +5,74 @@
 | Milestone | State |
 |---|---|
 | M0 — Setup | ✅ Done |
-| M1 — The fun core (Corner Shop, solo) | ✅ Done — ⏸ **waiting for your playtest notes** |
-| M2 — Variety | Next |
+| M1 — The fun core (Corner Shop, solo) | ✅ Done (playtested: "everything works", Jailbreak raised to 15 s) |
+| M2 — Variety | ✅ Done — ⏸ **waiting for your playtest notes** |
+| M3 — Progression and saving | Next |
 
-## M1 — What's in
+## M2 — What's new
 
-- **Corner Shop** built from layout data: shop floor, two aisles, fridge, counter with till, back room with a safe, street, alley, getaway van, jail cell. Placeholder blocks; real models are used automatically if you add them to `ReplicatedStorage.Assets`.
-- **Auto-start:** you join, and 3 seconds later you're on the street outside the shop. A "Play Again" button on the recap starts a fresh run.
-- **Officer Snooze** with the full state machine: Patrol → Suspicious "?" → Search "??" → Chase "!" → Return. He also dozes ("Zzz") at three spots and gets Distracted by a donut. He talks in speech bubbles, and his vision cone on the floor changes colour (yellow, orange, red) and is blocked by walls.
-- **Loot:** 9 spots roll items by rarity (Common → Mythic). You grab with E. Bags have weight: heavy bags slow you down and make noise. **Throw** (Q), **drop** (G), and pick up bags. Walking into the van, or *throwing your bag into it*, secures the loot.
-- **Noise rings:** sprinting (Shift) and landing bags make noise that guards come to investigate.
-- **Hiding:** lockers, cardboard boxes and a big plant. Hiding during a chase breaks it, and if he was right behind you it counts as a **CLOSE CALL!**
-- **Donuts:** pick them up in the shop, then throw one (F) near Snooze. He'll walk over and eat it for 6 seconds.
-- **Alarm:** when Snooze starts chasing, the alarm goes off. You get a 60-second escape timer, guards speed up, and the screen pulses red.
-- **Jail:** when caught, your bag is confiscated and you're put in a cell. A 10-second **Jailbreak** lock-pick (tap when the pick hits the gold zone) gets you out once. Getting caught again fails the heist. Loot already in the van always pays.
-- **Recap card:** ESCAPED/BUSTED, three stars popping in (Ghost, Speedy, Greedy), tags (Untouchable, Close Call, NEW BEST), time vs. best, a funny stat, the loot list, and the payout counting up. A **Next Up** panel shows what to try next.
-- **Juice:** floating "+$120 Golden Gum", sparkle bursts, rarity call-outs (RARE! … MYTHIC!!!!), "SECURED!", camera shake, big call-outs. Sounds are wired up but silent until you add IDs (ASSETS_NEEDED.md).
-- **Mobile:** big RUN / THROW / 🍩 / DROP buttons on touch screens. Prompts work by tapping.
-- **Security:** every client request is rate-limited and validated. The server owns bags, loot values, timers and payouts. The Jailbreak result is re-checked on the server from the seed and the tap times.
-- **Cash** is shown on the player list (session only — saving arrives in M3).
+**Every run is different**
+- **Layout variants.** The Corner Shop has three: *Classic*, *Renovation* (the mirror image, with scaffolding and paint) and *Late Night* (sideways aisles, the safe in a corner office). The Jewelry Store has two: *Classic* and *Grand Reopening* (mirrored, plus a showpiece case).
+- **Random placements.** Each run picks which loot spots, hiding spots, donuts, disguises and cameras are used, and spreads the guards over different patrol routes (some routes are the same loop walked backwards).
+- **Daily modifier**, the same for everyone that UTC day. It shows on the title card, the HUD and the payout:
+  - *Lights Out:* dark, and every guard carries a flashlight.
+  - *Slippery Floors:* icy floors.
+  - *Butterfingers:* dropped bags bounce away.
+  - *Double Trouble:* twice the guards and every loot spot.
+  - *Tiny Thieves:* everyone shrinks.
+  - *Dog Day:* Biscuit the guard dog joins.
+  - *Speed Run:* +50% cash if you get the Speedy star.
+- **Random events** (about half of runs, at most one):
+  - *Shift Change:* a fresh guard walks in.
+  - *Power Flicker:* cameras off and the lights stutter.
+  - *Pizza Delivery:* every guard goes to eat.
+  - *Golden Loot:* announced to the whole server.
+  - *The Copycats:* a rival thief steals loot before you do.
 
-## M1 — Try it now
+**Mini-games** (the server checks every result)
+- **Lockpick** for display cases and the locked back door.
+- **Safe Crack:** hold ◀ ▶ or A/D to turn the dial; it glows on the right number, then you lock it in. Used for the Corner Shop safe (2 numbers) and the vault (3).
+- **Hack:** tap a wire, then its match. Hacking the terminal turns the cameras off for 40 s.
+- Failing makes a noise that guards come to check, and you can try again. Everything except Jailbreak has a Give up button. A guard can still catch you while you're working.
+- Loot behind a lock stays hidden until it opens, with a "SAFE CRACKED!" / "VAULT OPEN!" moment.
 
-Press **Play** in Studio (or `rojo serve` + Connect, then Play).
+**Disguises.** A janitor outfit (vest, cap and mop) lasts 45 s. Guards and cameras barely notice you while you walk; carrying loot makes them more suspicious, and running blows your cover.
 
-- [ ] Within ~3 s you're on the street facing the shop. The title card shows, and the HUD shows the timer, IN THE VAN, the star chips and your bag.
-- [ ] Sneak in and watch Snooze's yellow cone. Step into it: does "?" give you enough time to duck out before "!"?
-- [ ] Grab loot (E). Does the floating text and sparkle feel good? Can you find something Rare or better?
-- [ ] Fill the bag. Do you feel slower? Throw it (Q) toward the van from the doorway. Does it secure when it lands near the van?
-- [ ] Sprint (Shift) near Snooze: do the noise rings and him turning to look make sense?
-- [ ] Grab a donut (break-room table or counter) and throw it (F) near Snooze. Does he go eat it?
-- [ ] Let him chase you, then jump into a locker or box at the last second. Do you get **CLOSE CALL!**?
-- [ ] Get caught. Does the Jailbreak lock-pick feel fair at 10 seconds? (Click, tap, Space or gamepad A)
-- [ ] Escape at the van (E). Do the recap stars, payout count-up and Next Up make you want to hit **Play Again**?
-- [ ] **Multi-client:** Test → Clients and Servers → 2 Players. Each player gets their own shop (co-op comes in M5).
+**Jewelry Store** (pick it from the recap)
+- 6 glass cases (lockpick), a vault (safe crack), a security terminal (hack), a locked back door (lockpick), and 2–3 sweeping security cameras that set off the alarm.
+- Guards: **Sergeant Sharp** (flashlight, sharp eyes, *checks the nearest hiding spot* after searching) and **Donut Dave** (loves donuts from far away).
 
-**Please tell me:** what was fun, what was boring or confusing, whether Snooze feels too easy or too hard, and whether runs feel too long or too short.
+**Recap.** "Play Again" repeats the same target, and "Try: Jewelry Store" / "Try: Corner Shop" switches. Rank locks arrive in M3.
 
-## Known issues / limits (by design for M1)
+**Under the hood**
+- 67 tests (up from 50), including a new **layout check**. For every variant it checks that guards never walk through walls or props, loot and exits aren't buried in solid parts, and every locked loot spot has a real objective. It caught four routing bugs before you'd ever see them.
+- New shared modules: `Logic/Placement`, `Logic/HeistRoll`, `Minigames/Hack`, `Minigames/SafeCrack`, `Util/LayoutKit`.
+- New server services: `CameraService`, `EventService`.
 
-- One layout, the same loot spots every run, and no daily modifier yet: that's M2 (variety).
-- Cash resets when you leave: saving is M3.
-- No sounds until IDs are added to `Config/Sounds.luau`.
-- Players each get their own heist; parties and teammate rescue are M5.
-- Guards have no walk animation (placeholder rig).
-- Workspace streaming is turned off for now (see DESIGN_NOTES D12).
+## M2 — Try it now
+
+Press **Play** several times in a row. You'll start in the Corner Shop, and the recap lets you switch to the Jewelry Store.
+
+- [ ] **Five runs in a row feel different:** a different layout, different loot spots, different guard routes. The Output window prints the variant and modifier for each heist.
+- [ ] The title card shows **today's modifier**. Does it change how you play?
+- [ ] Crack the **Corner Shop safe**. Is the dial easy to understand? Is 16 s enough?
+- [ ] Put on the **janitor disguise** and walk past a guard, then try running. Does "COVER BLOWN!" feel fair?
+- [ ] **Jewelry Store:** watch the cameras' cones sweep. Hack the terminal and enjoy "CAMERAS OFFLINE". Lockpick a case and crack the vault (3 numbers, 22 s).
+- [ ] Hide from **Sergeant Sharp**. He opens the nearest hiding spot after searching. Does that feel smart or unfair?
+- [ ] Get a **random event** (about every other run). Do Pizza Delivery and the Copycats make you laugh?
+- [ ] Is the Jewelry Store too hard compared with the Corner Shop?
+
+**Please tell me:** what felt fun or boring, which mini-game you liked most, and anything that felt unfair.
+
+## Known issues / limits
+
+- **Slippery Floors** makes the floors look icy, but Roblox characters may barely slide. If it doesn't feel slippery we'll make it a stronger effect.
+- **Tiny Thieves** uses `Model:ScaleTo`, which works on standard avatars. Some custom bundles may look odd.
+- The Golden Loot announcement only reaches the current server; cross-server announcements are M7.
+- Ranks don't exist yet, so both targets are unlocked (the Jewelry Store needs rank 4 from M3).
+- No planning/blueprint screen yet (the prompt calls it optional). It's in UPDATE_PLAN.md.
+- Cash still resets when you leave. Saving is M3, next.
 
 ## Next steps
 
-- After your playtest notes: tune M1, then **M2 — Variety** (layout variants, random placements and events, daily modifier, lockpick/hack/safe mini-games, disguises, the Jewelry Store with cameras and Sergeant Sharp).
+- After your notes: tune M2, then **M3 — Progression and saving**: DataService, cash/XP/ranks, upgrade shop, the first 3 gadgets and loadout, target mastery, the full Next Up panel, rest bonus.

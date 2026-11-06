@@ -24,11 +24,54 @@ local Color3Stub = {
 		return color3(r / 255, g / 255, b / 255)
 	end,
 }
+-- A small Vector3 with the maths layouts use (+, -, *, unary -, Magnitude, Unit).
+local vecMeta = {}
+local function vec(x: number?, y: number?, z: number?)
+	return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0 }, vecMeta)
+end
+vecMeta.__add = function(a, b)
+	return vec(a.X + b.X, a.Y + b.Y, a.Z + b.Z)
+end
+vecMeta.__sub = function(a, b)
+	return vec(a.X - b.X, a.Y - b.Y, a.Z - b.Z)
+end
+vecMeta.__mul = function(a, b)
+	if type(a) == "number" then
+		a, b = b, a
+	end
+	return vec(a.X * b, a.Y * b, a.Z * b)
+end
+vecMeta.__unm = function(a)
+	return vec(-a.X, -a.Y, -a.Z)
+end
+vecMeta.__eq = function(a, b)
+	return a.X == b.X and a.Y == b.Y and a.Z == b.Z
+end
+vecMeta.__index = function(self, key)
+	if key == "Magnitude" then
+		return math.sqrt(self.X ^ 2 + self.Y ^ 2 + self.Z ^ 2)
+	elseif key == "Unit" then
+		local m = math.sqrt(self.X ^ 2 + self.Y ^ 2 + self.Z ^ 2)
+		return vec(self.X / m, self.Y / m, self.Z / m)
+	end
+	return nil
+end
+vecMeta.__tostring = function(a)
+	return string.format("(%g, %g, %g)", a.X, a.Y, a.Z)
+end
 local Vector3Stub = {
-	new = function(x: number?, y: number?, z: number?)
-		return { X = x or 0, Y = y or 0, Z = z or 0 }
-	end,
+	new = vec,
+	zero = vec(0, 0, 0),
+	yAxis = vec(0, 1, 0),
 }
+
+-- typeof() that recognises the stubs, like Roblox's does for real datatypes
+local function typeofStub(v: any): string
+	if type(v) == "table" and getmetatable(v) == vecMeta then
+		return "Vector3"
+	end
+	return typeof(v)
+end
 
 -- ── Virtual instance tree ───────────────────────────────────────────────
 local nodeMeta = {}
@@ -116,6 +159,7 @@ local function requireNode(node)
 		require = requireNode,
 		Color3 = Color3Stub,
 		Vector3 = Vector3Stub,
+		typeof = typeofStub,
 	}, { __index = baseEnv })
 
 	local chunk = luau.load(fs.readFile(path), { debugName = path, environment = env })
@@ -130,6 +174,6 @@ function Harness.loadShared(root: string?)
 	return shared, requireNode
 end
 
-Harness.stubs = { Color3 = Color3Stub, Vector3 = Vector3Stub }
+Harness.stubs = { Color3 = Color3Stub, Vector3 = Vector3Stub, typeof = typeofStub }
 
 return Harness

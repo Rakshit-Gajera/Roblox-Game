@@ -105,6 +105,7 @@ for _, file in files do
 			expect = expect,
 			Color3 = Harness.stubs.Color3,
 			Vector3 = Harness.stubs.Vector3,
+			typeof = Harness.stubs.typeof,
 			test = function(name: string, fn: () -> ())
 				table.insert(tests, { name = name, fn = fn })
 			end,

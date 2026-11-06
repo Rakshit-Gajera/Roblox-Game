@@ -47,12 +47,58 @@ local Heist = {
 	Jail = {
 		JailbreaksPerHeist = 1, -- solo / whole crew jailed: one free Jailbreak
 		JailbreakPins = 3,
-		JailbreakTimeLimit = 10,
+		JailbreakTimeLimit = 15,
 	},
 
 	Alarm = {
 		GuardSpeedMult = 1.25,
 	},
+
+	-- Objectives: which mini-game each one uses and how hard it is (prompt §4.6).
+	-- Failing makes noise at the spot (guards come to look), and you can try again.
+	Objectives = {
+		DisplayCase = {
+			minigame = "Lockpick",
+			action = "Pick lock",
+			options = { pins = 2, timeLimit = 9, tolerance = 26 },
+		},
+		LockedDoor = {
+			minigame = "Lockpick",
+			action = "Pick lock",
+			options = { pins = 3, timeLimit = 11, tolerance = 22 },
+		},
+		Safe = {
+			minigame = "SafeCrack",
+			action = "Crack safe",
+			options = { numbers = 2, timeLimit = 16, tolerance = 4 },
+		},
+		Vault = {
+			minigame = "SafeCrack",
+			action = "Crack vault",
+			options = { numbers = 3, timeLimit = 22, tolerance = 4 },
+		},
+		Terminal = { minigame = "Hack", action = "Hack", options = { pairs = 4, timeLimit = 14 } },
+		FailNoiseRadius = 16,
+		CamerasOffSeconds = 40, -- after hacking the security terminal
+	},
+
+	-- Disguises: guards barely notice you while you walk. Running blows your cover.
+	Disguise = {
+		Duration = 45,
+		SuspicionMult = 0.08, -- empty-handed
+		SuspicionMultWithBag = 0.35, -- "why is the janitor carrying a sack?"
+	},
+
+	-- Security cameras (Jewelry Store and up)
+	Cameras = {
+		Range = 34,
+		Angle = 46,
+		SpotTime = 0.9, -- seconds in view before the alarm trips
+		SweepPeriod = 7,
+	},
+
+	-- Random events: at most one per heist (prompt §4.3). See Config/Events.
+	EventChance = 0.5,
 
 	-- Server checks for movement speed (anti-cheat). Generous to avoid false positives.
 	AntiCheat = {

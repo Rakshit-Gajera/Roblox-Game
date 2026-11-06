@@ -231,7 +231,7 @@ local function updateCones()
 			cones[model] = nil
 		end
 	end
-	for _, inst in CollectionService:GetTagged("Guard") do
+	for _, inst in CollectionService:GetTagged("VisionCone") do
 		if not inst:IsA("Model") then
 			continue
 		end
@@ -247,7 +247,9 @@ local function updateCones()
 		local range = (model:GetAttribute("VisionRange") :: number?) or 30
 		local angle = (model:GetAttribute("VisionAngle") :: number?) or 80
 		local origin = root.Position
-		local floor = Vector3.new(origin.X, origin.Y - 2.85, origin.Z)
+		-- guards and cameras say how high above the floor they are, so the cone sits on the floor
+		local drop = (model:GetAttribute("ConeDrop") :: number?) or 2.85
+		local floor = Vector3.new(origin.X, origin.Y - drop, origin.Z)
 		local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 		if look.Magnitude < 0.01 then
 			hideCone(cone)
@@ -278,6 +280,57 @@ end
 
 -- ── heist events → juice ────────────────────────────────────────────────
 
+-- ── lighting (Lights Out modifier, power flickers) ──────────────────────
+
+local Lighting = game:GetService("Lighting")
+local savedLighting: { [string]: any }? = nil
+local DARK = {
+	Brightness = 0.4,
+	ClockTime = 0.5,
+	Ambient = Color3.fromRGB(35, 35, 55),
+	OutdoorAmbient = Color3.fromRGB(45, 45, 70),
+}
+
+local function setDark(dark: boolean)
+	if dark and not savedLighting then
+		savedLighting = {}
+		for k, v in DARK do
+			(savedLighting :: any)[k] = (Lighting :: any)[k];
+			(Lighting :: any)[k] = v
+		end
+	elseif not dark and savedLighting then
+		for k, v in savedLighting do
+			(Lighting :: any)[k] = v
+		end
+		savedLighting = nil
+	end
+end
+
+local lightsOutToday = false
+local function flicker(seconds: number)
+	task.spawn(function()
+		local stop = os.clock() + seconds
+		while os.clock() < stop do
+			setDark(true)
+			task.wait(0.08 + math.random() * 0.25)
+			if os.clock() > stop - 0.5 then
+				break
+			end
+			setDark(false)
+			task.wait(0.05 + math.random() * 0.15)
+		end
+		setDark(lightsOutToday)
+	end)
+end
+
+local OBJECTIVE_CALLOUT: { [string]: string } = {
+	Vault = "VAULT OPEN!",
+	Safe = "SAFE CRACKED!",
+	DisplayCase = "CASE OPEN!",
+	Terminal = "HACKED!",
+	LockedDoor = "UNLOCKED!",
+}
+
 local RARITY_CALLOUT = { Rare = "RARE!", Epic = "EPIC!!", Legendary = "LEGENDARY!!!", Mythic = "MYTHIC!!!!" }
 
 local function onEvent(kind: string, data: any)
@@ -289,6 +342,14 @@ local function onEvent(kind: string, data: any)
 		controllers.InputController:SetSprint(false)
 		setMusic("MusicSneak")
 		ui:BigText(string.upper(data.targetName), Color3.fromRGB(255, 220, 70), data.blurb, 2.6)
+		if data.modifierName then
+			ui:Toast(
+				"TODAY: " .. data.modifierName .. " — " .. (data.modifierDesc or ""),
+				Color3.fromRGB(255, 200, 90)
+			)
+		end
+		lightsOutToday = data.modifierId == "LightsOut"
+		setDark(lightsOutToday)
 	elseif kind == "LootGrabbed" then
 		local rar = Rarity[data.rarity]
 		local color = if rar then rar.color else Color3.new(1, 1, 1)
@@ -372,6 +433,65 @@ local function onEvent(kind: string, data: any)
 		FeedbackController:Play("HideIn")
 	elseif kind == "Unhid" then
 		FeedbackController:Play("HideOut")
+	elseif kind == "ObjectiveDone" then
+		local text = OBJECTIVE_CALLOUT[data.kind] or "DONE!"
+		sparkle(data.pos, Color3.fromRGB(255, 220, 90), 40)
+		FeedbackController:Play("JailDoor")
+		if data.kind == "Vault" or data.kind == "Safe" then
+			ui:BigText(text, Color3.fromRGB(255, 215, 60), "Grab what's inside!", 1.8)
+			cam:Shake(0.45, 0.4)
+		else
+			floatText(data.pos, text, Color3.fromRGB(255, 220, 90), true)
+		end
+	elseif kind == "ObjectiveFailed" then
+		if isMe then
+			ui:Toast("It jammed — and that was LOUD. Try again!", Color3.fromRGB(255, 150, 80))
+		end
+	elseif kind == "LootRevealed" then
+		local rar = Rarity[data.rarity]
+		local color = if rar then rar.color else Color3.new(1, 1, 1)
+		sparkle(data.pos, color, 30)
+		floatText(data.pos, data.name, color)
+	elseif kind == "CamerasOff" then
+		ui:BigText(
+			"CAMERAS OFFLINE",
+			Color3.fromRGB(110, 230, 140),
+			string.format("for %d seconds — go go go!", data.seconds),
+			1.8
+		)
+	elseif kind == "CameraSpotted" then
+		FeedbackController:Play("GuardAlert")
+		cam:Shake(0.4, 0.3)
+	elseif kind == "RandomEvent" then
+		FeedbackController:Play("Alarm")
+		ui:BigText(string.upper(data.name) .. "!", Color3.fromRGB(120, 200, 255), data.announce, 2.4)
+		if data.id == "PowerFlicker" then
+			flicker(10)
+		end
+	elseif kind == "CopycatStole" then
+		floatText(data.pos, "STOLEN by the Copycats!", Color3.fromRGB(200, 120, 255))
+		ui:Toast(
+			"The Copycats swiped " .. data.name .. " (" .. Format.cash(data.value) .. ")!",
+			Color3.fromRGB(200, 120, 255)
+		)
+	elseif kind == "Disguised" then
+		if isMe then
+			ui:BigText(
+				"DISGUISED!",
+				Color3.fromRGB(120, 180, 230),
+				"Walk, don't run. Guards think you're the janitor.",
+				2
+			)
+		end
+	elseif kind == "DisguiseOff" then
+		if isMe then
+			local text = if data.reason == "blown"
+				then "COVER BLOWN! (no running in disguise)"
+				else "Your disguise wore off."
+			ui:Toast(text, Color3.fromRGB(255, 150, 80))
+		end
+	elseif kind == "DogBark" then
+		FeedbackController:Play("GuardAlert")
 	end
 end
 
@@ -399,6 +519,8 @@ function FeedbackController:Start()
 	end)
 	Remotes.get("ShowRecap").OnClientEvent:Connect(function()
 		setMusic(nil)
+		lightsOutToday = false
+		setDark(false)
 		for _, cone in cones do
 			hideCone(cone)
 		end

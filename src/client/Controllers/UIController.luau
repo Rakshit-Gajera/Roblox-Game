@@ -126,8 +126,12 @@ end
 local function autoHint(s: Types.HeistStatePayload): string
 	if s.jailed then
 		return "Busted! Pick the lock to break out."
+	elseif s.busy then
+		return "Working on it... guards can still catch you!"
 	elseif s.hidden then
 		return "Hidden! Guards can't see you. Press E to come out."
+	elseif s.disguise then
+		return "Disguised! WALK past the guards — running blows your cover."
 	elseif s.phase == "Alarm" then
 		return "RUN! Get to the van before the cops arrive!"
 	elseif s.bagValue > 0 then
@@ -172,8 +176,8 @@ function UIController:Start()
 		end,
 	})
 
-	recap = Recap.new(gui, function()
-		Remotes.get("RequestPlayAgain"):FireServer()
+	recap = Recap.new(gui, function(targetId: string?)
+		Remotes.get("RequestPlayAgain"):FireServer(targetId)
 		self:BigText("NEXT JOB...", Theme.Colors.Gold, "Get ready!", 1.2)
 	end, function(name)
 		controllers.FeedbackController:Play(name)

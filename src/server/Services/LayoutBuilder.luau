@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Create = require(Shared.Util.Create)
+local HeistConfig = require(Shared.Config.Heist)
 
 local LayoutBuilder = {} :: any
 
@@ -45,8 +46,22 @@ export type Built = {
 	jailExit: CFrame,
 	hideSpots: { HideSpot },
 	donutPickups: { { part: BasePart, prompt: ProximityPrompt } },
-	routes: { { RoutePoint } },
-	lootSpots: { { pos: Vector3, tag: string, boost: number } },
+	disguisePickups: { { part: BasePart, prompt: ProximityPrompt } },
+	objectives: { Objective },
+	cameraSpots: { { cframe: CFrame } },
+	routes: { { RoutePoint } }, -- one per guard (already chosen by Placement)
+	lootSpots: { { pos: Vector3, tag: string, boost: number, locked: string? } },
+	entry: CFrame, -- the front door, where shift-change guards and Copycats walk in
+}
+
+export type Objective = {
+	id: string,
+	kind: string, -- Safe | Vault | DisplayCase | Terminal | LockedDoor
+	part: BasePart, -- the thing you interact with
+	prompt: ProximityPrompt,
+	extra: { BasePart }, -- parts removed when it opens (glass lid, door)
+	done: boolean,
+	busyBy: Player?,
 }
 
 local function assetsFolder(): Instance?
@@ -106,8 +121,22 @@ local function part(props: { [string]: any }): Part
 end
 
 -- Build one box from layout data: real asset if present, otherwise a placeholder part.
-local function buildBox(box: any, origin: CFrame, parent: Instance)
+local function buildBox(box: any, origin: CFrame, parent: Instance, slippery: boolean?)
 	local cf = origin * CFrame.new(box.pos) * CFrame.Angles(0, math.rad(box.yaw or 0), 0)
+	if slippery and box.slippery then
+		-- Slippery Floors modifier: an icy floor (low friction that wins against shoes)
+		local p = part({
+			Name = box.name,
+			Size = box.size,
+			CFrame = cf,
+			Color = box.color:Lerp(Color3.fromRGB(170, 220, 255), 0.35),
+			Material = Enum.Material.Glass,
+			Reflectance = 0.15,
+			Parent = parent,
+		})
+		p.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.02, 0.3, 100, 1)
+		return
+	end
 	local asset = LayoutBuilder:FindAsset(box.asset)
 	if asset then
 		anchorAll(asset)
@@ -419,46 +448,194 @@ local function buildHideSpot(spec: any, origin: CFrame, parent: Instance): HideS
 	}
 end
 
---- Build a target's map. Returns everything the heist systems need.
-function LayoutBuilder:Build(layoutName: string, variantIndex: number, origin: CFrame, heistId: number): Built
-	local layoutModule = Shared.Layouts:FindFirstChild(layoutName)
-	assert(layoutModule, "No layout module named " .. layoutName)
-	local layout = require(layoutModule :: ModuleScript) :: any
-	local variant = layout.Variants[variantIndex] or layout.Variants[1]
+-- ── objectives (things you open with a mini-game) ───────────────────────
 
-	local model = Create("Model", { Name = string.format("Heist_%d_%s", heistId, layoutName) })
+local OBJECTIVE_LABEL = {
+	Safe = "Safe",
+	Vault = "Vault",
+	DisplayCase = "Display case",
+	Terminal = "Security terminal",
+	LockedDoor = "Back door",
+}
+
+local function buildObjective(spec: any, origin: CFrame, parent: Instance): Objective
+	local cf = origin * CFrame.new(spec.pos) * CFrame.Angles(0, math.rad(spec.yaw or 0), 0)
+	local model = Create("Model", { Name = "Objective_" .. spec.id, Parent = parent })
+	local main: BasePart
+	local extra: { BasePart } = {}
+	local asset = LayoutBuilder:FindAsset(spec.kind)
+	if asset and asset:IsA("Model") then
+		anchorAll(asset)
+		asset:PivotTo(cf)
+		asset.Parent = model
+		main = (asset.PrimaryPart or asset:FindFirstChildWhichIsA("BasePart", true)) :: BasePart
+		-- parts named "Lid" or "Door" in the owner's model disappear when it opens
+		for _, d in asset:GetDescendants() do
+			if d:IsA("BasePart") and (d.Name == "Lid" or d.Name == "Door") then
+				table.insert(extra, d)
+			end
+		end
+	elseif spec.kind == "Safe" or spec.kind == "Vault" then
+		local size = if spec.kind == "Vault" then Vector3.new(5, 5, 4) else Vector3.new(3, 3.5, 3)
+		main = part({
+			Name = spec.kind,
+			Size = size,
+			CFrame = cf,
+			Color = Color3.fromRGB(80, 85, 95),
+			Material = Enum.Material.DiamondPlate,
+			Parent = model,
+		})
+		-- a door slab on the room side (−x) that vanishes when cracked, plus a gold dial
+		local door = part({
+			Name = "Door",
+			Size = Vector3.new(0.3, size.Y - 0.6, size.Z - 0.6),
+			CFrame = cf * CFrame.new(-size.X / 2 - 0.15, 0, 0),
+			Color = Color3.fromRGB(60, 65, 75),
+			Material = Enum.Material.Metal,
+			Parent = model,
+		})
+		local dial = part({
+			Name = "Dial",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.3, 1.2, 1.2),
+			CFrame = cf * CFrame.new(-size.X / 2 - 0.35, 0.3, 0),
+			Color = Color3.fromRGB(230, 200, 90),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = model,
+		})
+		table.insert(extra, door)
+		table.insert(extra, dial)
+	elseif spec.kind == "DisplayCase" then
+		main = part({
+			Name = "CaseBase",
+			Size = Vector3.new(4, 3.5, 2.6),
+			CFrame = cf,
+			Color = Color3.fromRGB(70, 50, 90),
+			Material = Enum.Material.Wood,
+			Parent = model,
+		})
+		local lid = part({
+			Name = "Lid",
+			Size = Vector3.new(3.8, 1.6, 2.4),
+			CFrame = cf * CFrame.new(0, 2.55, 0),
+			Color = Color3.fromRGB(200, 235, 255),
+			Material = Enum.Material.Glass,
+			Transparency = 0.6,
+			Parent = model,
+		})
+		table.insert(extra, lid)
+	elseif spec.kind == "Terminal" then
+		main = part({
+			Name = "Terminal",
+			Size = Vector3.new(2, 3, 1.2),
+			CFrame = cf,
+			Color = Color3.fromRGB(50, 55, 70),
+			Parent = model,
+		})
+		part({
+			Name = "Screen",
+			Size = Vector3.new(1.6, 1, 0.1),
+			CFrame = cf * CFrame.new(0, 0.8, -0.65),
+			Color = Color3.fromRGB(60, 255, 140),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = model,
+		})
+	else -- LockedDoor
+		main = part({
+			Name = "LockedDoor",
+			Size = spec.size or Vector3.new(5, 10, 0.8),
+			CFrame = cf,
+			Color = Color3.fromRGB(110, 80, 60),
+			Material = Enum.Material.WoodPlanks,
+			Parent = model,
+		})
+		table.insert(extra, main)
+	end
+	local cfg = (HeistConfig.Objectives :: any)[spec.kind]
+	local prompt = newPrompt(main, if cfg then cfg.action else "Use", OBJECTIVE_LABEL[spec.kind] or spec.kind, 0.3)
+	prompt.MaxActivationDistance = 9
+	main:SetAttribute("ObjectiveKind", spec.kind)
+	return { id = spec.id, kind = spec.kind, part = main, prompt = prompt, extra = extra, done = false, busyBy = nil }
+end
+
+local function buildDisguise(spec: any, origin: CFrame, parent: Instance): { part: BasePart, prompt: ProximityPrompt }
+	local cf = origin * CFrame.new(spec.pos)
+	local asset = LayoutBuilder:FindAsset("DisguiseRack")
+	local main: BasePart
+	if asset and asset:IsA("Model") then
+		anchorAll(asset)
+		asset:PivotTo(cf)
+		asset.Parent = parent
+		main = (asset.PrimaryPart or asset:FindFirstChildWhichIsA("BasePart", true)) :: BasePart
+	else
+		-- a coat stand with a janitor's overalls
+		part({
+			Name = "Stand",
+			Size = Vector3.new(0.3, 6, 0.3),
+			CFrame = cf,
+			Color = Color3.fromRGB(60, 60, 70),
+			CanCollide = false,
+			Parent = parent,
+		})
+		main = part({
+			Name = "JanitorOutfit",
+			Size = Vector3.new(1.8, 2.6, 0.6),
+			CFrame = cf * CFrame.new(0, 1.2, 0),
+			Color = Color3.fromRGB(80, 120, 150),
+			Material = Enum.Material.Fabric,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
+	local prompt = newPrompt(main, "Disguise", "Janitor outfit", 0.5)
+	return { part = main, prompt = prompt }
+end
+
+--- Build a heist map from a *resolved* variant (Logic/Placement already picked spots and routes).
+--- opts.slippery turns the floors icy (Slippery Floors modifier).
+function LayoutBuilder:Build(
+	v: any,
+	origin: CFrame,
+	heistId: number,
+	label: string,
+	opts: { slippery: boolean? }?
+): Built
+	local slippery = opts and opts.slippery
+	local model = Create("Model", { Name = string.format("Heist_%d_%s", heistId, label) })
 	local geometry = Create("Folder", { Name = "Geometry", Parent = model })
 	local loot = Create("Folder", { Name = "Loot", Parent = model })
 	local guards = Create("Folder", { Name = "Guards", Parent = model })
 	local fx = Create("Folder", { Name = "Fx", Parent = model })
 	local interact = Create("Folder", { Name = "Interact", Parent = model })
 
-	for _, box in variant.geometry do
-		buildBox(box, origin, geometry)
+	for _, box in v.geometry do
+		buildBox(box, origin, geometry, slippery)
 	end
-	for _, sign in variant.signs or {} do
+	for _, sign in v.signs or {} do
 		buildSign(sign, origin, geometry)
 	end
-	for _, light in variant.lights or {} do
+	for _, light in v.lights or {} do
 		buildLight(light, origin, geometry)
 	end
 
-	local vanCf = origin * CFrame.new(variant.van.pos) * CFrame.Angles(0, math.rad(variant.van.yaw or 0), 0)
+	local vanCf = origin * CFrame.new(v.van.pos) * CFrame.Angles(0, math.rad(v.van.yaw or 0), 0)
 	local vanModel, vanMain = buildVan(vanCf, geometry)
 	local vanPrompt = newPrompt(vanMain, "Escape!", "Getaway Van", 0.6)
 	vanPrompt.MaxActivationDistance = 14
 	vanPrompt.KeyboardKeyCode = Enum.KeyCode.E
 
-	local jailCf = origin * CFrame.new(variant.jail.pos)
+	local jailCf = origin * CFrame.new(v.jail.pos)
 	buildJail(jailCf, geometry)
 
 	local hideSpots = {}
-	for _, spec in variant.hide do
+	for _, spec in v.hide or {} do
 		table.insert(hideSpots, buildHideSpot(spec, origin, interact))
 	end
 
 	local donutPickups = {}
-	for _, pos in variant.donuts do
+	for _, pos in v.donuts or {} do
 		local d: BasePart = part({
 			Name = "Donut",
 			Shape = Enum.PartType.Cylinder,
@@ -468,12 +645,30 @@ function LayoutBuilder:Build(layoutName: string, variantIndex: number, origin: C
 			CanCollide = false,
 			Parent = interact,
 		})
-		local prompt = newPrompt(d, "Grab", "Donut")
-		table.insert(donutPickups, { part = d, prompt = prompt })
+		table.insert(donutPickups, { part = d, prompt = newPrompt(d, "Grab", "Donut") })
+	end
+
+	local disguisePickups = {}
+	for _, spec in v.disguises or {} do
+		table.insert(disguisePickups, buildDisguise(spec, origin, interact))
+	end
+
+	-- objectives live in Geometry so their bodies block guard vision like any other prop
+	local objectives = {}
+	for _, spec in v.objectives or {} do
+		table.insert(objectives, buildObjective(spec, origin, geometry))
+	end
+
+	local cameraSpots = {}
+	for _, spec in v.cameras or {} do
+		table.insert(
+			cameraSpots,
+			{ cframe = origin * CFrame.new(spec.pos) * CFrame.Angles(0, math.rad(spec.yaw or 0), 0) }
+		)
 	end
 
 	local routes = {}
-	for _, route in variant.routes do
+	for _, route in v.guardRoutes or v.routes do
 		local r = {}
 		for _, wp in route do
 			table.insert(r, { pos = origin * wp.pos, wait = wp.wait or 0, doze = wp.doze == true })
@@ -482,10 +677,14 @@ function LayoutBuilder:Build(layoutName: string, variantIndex: number, origin: C
 	end
 
 	local lootSpots = {}
-	for _, spot in variant.loot do
-		table.insert(lootSpots, { pos = origin * spot.pos, tag = spot.tag, boost = spot.boost or 1 })
+	for _, spot in v.loot do
+		table.insert(
+			lootSpots,
+			{ pos = origin * spot.pos, tag = spot.tag, boost = spot.boost or 1, locked = spot.locked }
+		)
 	end
 
+	local entryPos = if v.entries and v.entries[1] then v.entries[1].pos else v.playerSpawn
 	model.Parent = Workspace
 
 	return {
@@ -497,16 +696,21 @@ function LayoutBuilder:Build(layoutName: string, variantIndex: number, origin: C
 		interact = interact,
 		origin = origin,
 		floorY = origin.Position.Y,
-		spawn = origin * CFrame.new(variant.playerSpawn), -- default facing is -Z: towards the shop
+		spawn = origin * CFrame.new(v.playerSpawn), -- default facing is -Z: towards the building
 		vanModel = vanModel,
 		vanPrompt = vanPrompt,
 		vanZone = { cframe = vanCf * CFrame.new(0, 4, 0), size = Vector3.new(16, 12, 26) },
 		jailInside = jailCf * CFrame.new(0, 3, 0),
-		jailExit = origin * CFrame.new(variant.jail.exit),
+		jailExit = origin * CFrame.new(v.jail.exit),
 		hideSpots = hideSpots,
 		donutPickups = donutPickups,
+		disguisePickups = disguisePickups,
+		objectives = objectives,
+		cameraSpots = cameraSpots,
 		routes = routes,
 		lootSpots = lootSpots,
+		-- just inside the front door: where shift-change guards and Copycats walk in
+		entry = origin * CFrame.new(Vector3.new(entryPos.X, 0, entryPos.Z - 5)),
 	}
 end
 

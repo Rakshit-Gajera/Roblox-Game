@@ -14,6 +14,7 @@ local Create = require(Shared.Util.Create)
 local Bag = require(Shared.Logic.Bag)
 local LootRoll = require(Shared.Logic.LootRoll)
 local Rarity = require(Shared.Config.Rarity)
+local Loot = require(Shared.Config.Loot)
 local HeistConfig = require(Shared.Config.Heist)
 local Format = require(Shared.Util.Format)
 
@@ -103,11 +104,46 @@ local function buildLootPart(item: any, pos: Vector3, parent: Instance): BasePar
 	return main
 end
 
---- Roll and place an item on every loot spot. Sets heist.spawnedValue and heist.lootTarget.
+-- Show/hide a loot part and everything on it (used for loot locked behind an objective).
+local function setLootVisible(p: BasePart, visible: boolean)
+	p.Transparency = if visible then 0 else 1
+	for _, d in p:GetDescendants() do
+		if d:IsA("ProximityPrompt") or d:IsA("BillboardGui") or d:IsA("PointLight") then
+			(d :: any).Enabled = visible
+		end
+	end
+end
+
+--- Put one loot item in the world with a Grab prompt. `lockedBy` hides it until that objective opens.
+function LootService:PlaceItem(heist: any, entry: any, pos: Vector3, lockedBy: string?): BasePart
+	local p = buildLootPart(entry, pos, heist.built.loot)
+	local prompt = Create("ProximityPrompt", {
+		ActionText = "Grab",
+		ObjectText = string.format("%s (%s)", entry.name, Format.cash(entry.value)),
+		HoldDuration = 0.2 + 0.12 * entry.weight,
+		MaxActivationDistance = 8,
+		RequiresLineOfSight = false,
+		Parent = p,
+	}) :: ProximityPrompt
+	prompt.Triggered:Connect(function(player)
+		self:TryGrab(heist, player, p, entry)
+	end)
+	heist.lootItems[p] = entry
+	if lockedBy then
+		p:SetAttribute("LockedBy", lockedBy)
+		setLootVisible(p, false)
+		heist.lockedLoot[lockedBy] = heist.lockedLoot[lockedBy] or {}
+		table.insert(heist.lockedLoot[lockedBy], p)
+	end
+	return p
+end
+
+--- Roll and place an item on every chosen loot spot. Sets heist.spawnedValue and heist.lootTarget.
 function LootService:SpawnLoot(heist: any)
 	local rng = heist.rng:Fork("loot")
 	local total = 0
 	heist.lootItems = {}
+	heist.lockedLoot = {}
 	for _, spot in heist.built.lootSpots do
 		local item = LootRoll.rollSpot(rng, spot.tag, spot.boost)
 		if not item then
@@ -115,24 +151,95 @@ function LootService:SpawnLoot(heist: any)
 		end
 		local value = math.floor(item.value * heist.scaling.lootMult + 0.5)
 		local entry = { id = item.id, name = item.name, rarity = item.rarity, value = value, weight = item.weight }
-		local p = buildLootPart(entry, spot.pos, heist.built.loot)
+		self:PlaceItem(heist, entry, spot.pos, spot.locked)
 		total += value
-
-		local prompt = Create("ProximityPrompt", {
-			ActionText = "Grab",
-			ObjectText = string.format("%s (%s)", item.name, Format.cash(value)),
-			HoldDuration = 0.2 + 0.12 * item.weight,
-			MaxActivationDistance = 8,
-			RequiresLineOfSight = false,
-			Parent = p,
-		}) :: ProximityPrompt
-		prompt.Triggered:Connect(function(player)
-			self:TryGrab(heist, player, p, entry)
-		end)
-		heist.lootItems[p] = entry
 	end
 	heist.spawnedValue = total
 	heist.lootTarget = math.floor(total * heist.target.lootTargetRatio / 5 + 0.5) * 5
+end
+
+--- An objective opened: reveal the loot it was guarding (the big "vault opening" moment).
+function LootService:Unlock(heist: any, objectiveId: string)
+	local parts = heist.lockedLoot and heist.lockedLoot[objectiveId]
+	if not parts then
+		return
+	end
+	heist.lockedLoot[objectiveId] = nil
+	for _, p in parts do
+		if p.Parent then
+			p:SetAttribute("LockedBy", nil)
+			setLootVisible(p, true)
+			local entry = heist.lootItems[p]
+			if entry then
+				services.HeistService:Event(
+					heist,
+					"LootRevealed",
+					{ pos = p.Position, rarity = entry.rarity, name = entry.name }
+				)
+			end
+		end
+	end
+end
+
+--- Golden Loot event: a Legendary-or-better item floats above a random loot spot.
+function LootService:SpawnGolden(heist: any): any?
+	local spots = heist.built.lootSpots
+	if #spots == 0 then
+		return nil
+	end
+	local rng = heist.rng:Fork("golden")
+	local spot = spots[rng:NextInteger(1, #spots)]
+	local item = LootRoll.rollSpot(rng, spot.tag, 3, 4)
+	if not item then
+		local legendary = {}
+		for _, it in Loot.Items do
+			if it.rarity == "Legendary" then
+				table.insert(legendary, it)
+			end
+		end
+		item = rng:Pick(legendary)
+	end
+	if not item then
+		return nil
+	end
+	local entry = {
+		id = item.id,
+		name = "Golden " .. item.name,
+		rarity = item.rarity,
+		value = math.floor(item.value * 1.5 * heist.scaling.lootMult + 0.5),
+		weight = item.weight,
+		color = Color3.fromRGB(255, 200, 40),
+	}
+	local p = self:PlaceItem(heist, entry, spot.pos + Vector3.new(0, 2.2, 0))
+	services.HeistService:Event(heist, "LootRevealed", { pos = p.Position, rarity = entry.rarity, name = entry.name })
+	return entry
+end
+
+--- The closest loot a Copycat could grab (not locked, still there).
+function LootService:NearestFreeLoot(heist: any, from: Vector3): BasePart?
+	local best, bestD = nil, math.huge
+	for p in heist.lootItems do
+		if p.Parent and p:GetAttribute("LockedBy") == nil then
+			local d = (p.Position - from).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+	end
+	return best
+end
+
+--- A Copycat takes an item. Returns true if it was still there.
+function LootService:Steal(heist: any, p: BasePart): boolean
+	local entry = heist.lootItems[p]
+	if not entry or not p.Parent then
+		return false
+	end
+	heist.lootItems[p] = nil
+	local pos = p.Position
+	p:Destroy()
+	services.HeistService:Event(heist, "CopycatStole", { name = entry.name, value = entry.value, pos = pos })
+	return true
 end
 
 function LootService:TryGrab(heist: any, player: Player, p: BasePart, entry: any)
@@ -232,7 +339,11 @@ local function createWorldBag(self: any, heist: any, items: { Bag.BagItem }, cf:
 		CanCollide = true,
 		Parent = heist.built.fx,
 	}) :: Part
-	p.CustomPhysicalProperties = PhysicalProperties.new(1.2, 0.8, 0.15)
+	local bouncy = heist.modifier and heist.modifier.effects.bouncyBags
+	-- Butterfingers modifier: bags are super bouncy
+	p.CustomPhysicalProperties = if bouncy
+		then PhysicalProperties.new(1.2, 0.3, 0.95, 1, 100)
+		else PhysicalProperties.new(1.2, 0.8, 0.15)
 	local prompt = Create("ProximityPrompt", {
 		ActionText = "Pick up",
 		ObjectText = "Loot bag (" .. Format.cash(bag.value) .. ")",
@@ -289,7 +400,9 @@ function LootService:ReleaseBag(heist: any, run: any, direction: Vector3?): bool
 	local items = Bag.take(run.bag)
 	local start: CFrame
 	if direction then
-		start = CFrame.new(hrp.Position + Vector3.new(0, 2, 0) + Vector3.new(direction.X, 0, direction.Z).Unit * 2)
+		local flatAim = Vector3.new(direction.X, 0, direction.Z)
+		local ahead = if flatAim.Magnitude > 0.05 then flatAim.Unit else hrp.CFrame.LookVector
+		start = CFrame.new(hrp.Position + Vector3.new(0, 2, 0) + ahead * 2)
 	else
 		start = CFrame.new(hrp.Position + hrp.CFrame.LookVector * 2.5 + Vector3.new(0, -0.5, 0))
 	end
@@ -303,6 +416,12 @@ function LootService:ReleaseBag(heist: any, run: any, direction: Vector3?): bool
 			+ Vector3.new(0, HeistConfig.Bag.ThrowUpSpeed + up * 20, 0)
 		run.stats.bagsThrown += 1
 		services.HeistService:Event(heist, "BagThrown", { player = run.player.UserId, from = start.Position })
+		self:WatchLanding(heist, wb)
+	elseif heist.modifier and heist.modifier.effects.bouncyBags then
+		-- Butterfingers: a dropped bag bounces away in a random direction
+		local a = heist.rng:NextRange(0, math.pi * 2)
+		wb.part.AssemblyLinearVelocity = Vector3.new(math.cos(a) * 22, 26, math.sin(a) * 22)
+		services.HeistService:Event(heist, "BagDropped", { player = run.player.UserId, bouncy = true })
 		self:WatchLanding(heist, wb)
 	else
 		wb.landed = true

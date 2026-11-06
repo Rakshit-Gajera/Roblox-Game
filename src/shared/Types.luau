@@ -19,11 +19,16 @@ export type HeistStatePayload = {
 	jailed: boolean,
 	hidden: boolean,
 	modifierName: string?,
+	modifierDesc: string?,
+	camerasOff: number?, -- seconds the cameras stay off (only when the target has cameras)
+	disguise: number?, -- seconds of disguise left
+	busy: boolean?, -- playing an objective mini-game
 }
 
 export type RecapItem = { name: string, rarity: string, value: number }
 
 export type RecapPayload = {
+	targetId: string,
 	targetName: string,
 	escaped: boolean,
 	failReason: string?,

@@ -7,7 +7,8 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 - [ ] Install Rokit, run `rokit install`, run `rojo plugin install` (README §1).
 - [ ] Connect Studio with `rojo serve` and press Play. Check the Output window shows "Server ready" and "Client ready".
 - [ ] If you use your own place file (not one made with `rojo build`): select **Workspace** in Explorer and turn **StreamingEnabled** off in Properties (see DESIGN_NOTES D12).
-- [ ] **Playtest M1** (PROGRESS.md → Try it now) and write down what felt fun and what felt boring.
+- [x] **Playtest M1** — done (Jailbreak raised to 15 s).
+- [ ] **Playtest M2** (PROGRESS.md → Try it now): play 5+ runs, try the Jewelry Store from the recap.
 - [ ] (Optional) Pick sounds from the Creator Store and paste IDs into `src/shared/Config/Sounds.luau` (see ASSETS_NEEDED.md). The game works without them, but sounds add a lot of fun.
 
 ## Before M3 (saving)

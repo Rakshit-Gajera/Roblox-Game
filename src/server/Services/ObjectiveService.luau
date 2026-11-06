@@ -1,16 +1,21 @@
 --!strict
 --[[
-	ObjectiveService — server side of all mini-games (prompt §4.6, §14.4).
+	ObjectiveService — server side of all mini-games and the objectives that use them
+	(prompt §4.6, §14.4).
 
-	Flow:
+	MINI-GAME FLOW
 	  1. Server: StartChallenge(player, kind, options, callback)
 	       → picks a random seed, remembers the time, sends (id, kind, seed, options) to the client.
-	  2. Client: plays the mini-game built from the same seed, then sends SubmitMinigame(id, hitTimes).
-	  3. Server: rebuilds the challenge from the seed and validates (Minigames/Lockpick.validate).
-	     A missing answer times out as a failure.
+	  2. Client: plays the mini-game built from the same seed, then sends SubmitMinigame(id, answer)
+	     (or `false` to give up).
+	  3. Server: rebuilds the challenge from the seed and validates the answer with the shared
+	     module (Minigames/Lockpick, Hack, SafeCrack). No answer → it times out as a failure.
 
-	In M1 only "Jailbreak" exists. M2 adds lockpick, hack and safe-crack objectives through
-	the same path.
+	OBJECTIVES (built by LayoutBuilder from layout data)
+	  DisplayCase / LockedDoor → Lockpick,  Safe / Vault → SafeCrack,  Terminal → Hack.
+	  While you play, you stand still (and guards can still catch you!). Success opens it:
+	  loot behind it appears, doors vanish, the terminal switches the cameras off.
+	  Failing makes a noise at the spot — guards come to look — and you can try again.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,15 +23,19 @@ local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Lockpick = require(Shared.Minigames.Lockpick)
+local Hack = require(Shared.Minigames.Hack)
+local SafeCrack = require(Shared.Minigames.SafeCrack)
+local HeistConfig = require(Shared.Config.Heist)
 local Net = require(script.Parent.Parent.Net)
 
 local ObjectiveService = {} :: any
+local services: any
 
 type Pending = {
 	id: number,
 	player: Player,
 	kind: string,
-	challenge: Lockpick.Challenge,
+	challenge: any,
 	sentAt: number,
 	done: boolean,
 	callback: (boolean, string) -> (),
@@ -36,10 +45,12 @@ local pending: { [number]: Pending } = {}
 local nextId = 0
 local seedRng = Random.new()
 
--- Which shared generator each kind uses (all timing-ring games for now).
-local GENERATORS = {
+-- Each kind's shared module: generate(kind, seed, options) and validate(challenge, answer, elapsed)
+local GENERATORS: { [string]: any } = {
 	Jailbreak = Lockpick,
 	Lockpick = Lockpick,
+	Hack = Hack,
+	SafeCrack = SafeCrack,
 }
 
 local function finish(p: Pending, ok: boolean, reason: string)
@@ -55,7 +66,7 @@ end
 function ObjectiveService:StartChallenge(
 	player: Player,
 	kind: string,
-	options: Lockpick.Options,
+	options: any,
 	callback: (boolean, string) -> ()
 ): number
 	local gen = GENERATORS[kind]
@@ -81,7 +92,7 @@ function ObjectiveService:StartChallenge(
 	return id
 end
 
---- Cancel without calling back as success (e.g. the heist ended).
+--- Cancel without success (caught, heist ended, left the game).
 function ObjectiveService:CancelFor(player: Player)
 	for _, p in pending do
 		if p.player == player then
@@ -90,10 +101,94 @@ function ObjectiveService:CancelFor(player: Player)
 	end
 end
 
-function ObjectiveService:Init(_services) end
+-- ── objectives in the world ─────────────────────────────────────────────
+
+function ObjectiveService:WireHeist(heist: any)
+	for _, obj in heist.built.objectives do
+		obj.prompt.Triggered:Connect(function(player)
+			self:TryObjective(heist, player, obj)
+		end)
+	end
+end
+
+function ObjectiveService:TryObjective(heist: any, player: Player, obj: any)
+	if obj.done or heist.ended then
+		return
+	end
+	local run = services.HeistService:GetActiveRun(heist, player)
+	if not run then
+		return
+	end
+	if obj.busyBy and obj.busyBy ~= player then
+		return services.HeistService:Toast(player, "Someone's already working on that!")
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp or not hrp:IsA("BasePart") or (hrp.Position - obj.part.Position).Magnitude > 14 then
+		return Net.reject(player, "Objective", "too far")
+	end
+	local cfg = (HeistConfig.Objectives :: any)[obj.kind]
+	if not cfg then
+		return
+	end
+
+	obj.busyBy = player
+	obj.prompt.Enabled = false
+	run.busy = true
+	services.HeistService:ApplySpeed(run)
+	self:StartChallenge(player, cfg.minigame, cfg.options, function(ok: boolean, reason: string)
+		obj.busyBy = nil
+		run.busy = false
+		if heist.ended then
+			return
+		end
+		services.HeistService:ApplySpeed(run)
+		if ok then
+			self:Complete(heist, obj, player)
+		else
+			obj.prompt.Enabled = true
+			if reason ~= "cancelled" then
+				local pos = obj.part.Position
+				local radius = HeistConfig.Objectives.FailNoiseRadius
+				services.GuardService:OnNoise(heist, pos, radius)
+				services.HeistService:Event(heist, "Noise", { pos = pos, radius = radius })
+				services.HeistService:Event(heist, "ObjectiveFailed", { player = player.UserId, kind = obj.kind })
+			end
+		end
+	end)
+end
+
+function ObjectiveService:Complete(heist: any, obj: any, player: Player?)
+	if obj.done then
+		return
+	end
+	obj.done = true
+	obj.prompt.Enabled = false
+	local pos = obj.part.Position
+	for _, p in obj.extra do
+		p:Destroy()
+	end
+	if obj.kind == "Terminal" then
+		local seconds = HeistConfig.Objectives.CamerasOffSeconds
+		heist.camerasOffUntil = math.max(heist.camerasOffUntil or 0, os.clock() + seconds)
+		services.HeistService:Event(heist, "CamerasOff", { seconds = seconds })
+	end
+	services.LootService:Unlock(heist, obj.id)
+	services.HeistService:Event(
+		heist,
+		"ObjectiveDone",
+		{ kind = obj.kind, pos = pos, player = player and player.UserId }
+	)
+end
+
+-- ── remote ──────────────────────────────────────────────────────────────
+
+function ObjectiveService:Init(s)
+	services = s
+end
 
 function ObjectiveService:Start()
-	Net.on("SubmitMinigame", { rate = { 4, 1 } }, function(player, id, hitTimes)
+	Net.on("SubmitMinigame", { rate = { 4, 1 } }, function(player, id, answer)
 		if typeof(id) ~= "number" then
 			return Net.reject(player, "SubmitMinigame", "bad id")
 		end
@@ -104,12 +199,16 @@ function ObjectiveService:Start()
 		if p.player ~= player then
 			return Net.reject(player, "SubmitMinigame", "not your challenge")
 		end
-		if typeof(hitTimes) ~= "table" or #hitTimes > 16 then
+		if answer == false then
+			finish(p, false, "gave up")
+			return
+		end
+		if typeof(answer) ~= "table" or #answer > 16 then
 			finish(p, false, "bad payload")
 			return Net.reject(player, "SubmitMinigame", "bad payload")
 		end
 		local elapsed = os.clock() - p.sentAt
-		local ok, why = GENERATORS[p.kind].validate(p.challenge, hitTimes, elapsed)
+		local ok, why = GENERATORS[p.kind].validate(p.challenge, answer, elapsed)
 		if not ok then
 			Net.reject(player, "SubmitMinigame", "validation failed: " .. why)
 		end

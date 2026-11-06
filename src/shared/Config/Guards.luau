@@ -28,6 +28,10 @@ export type GuardTypeDef = {
 	searchTime: number,
 	loseSightTime: number,
 	checksHidingSpots: boolean,
+	flashlight: boolean?, -- carries a flashlight (always lit; every guard lights up on Lights Out)
+	isDog: boolean?, -- small, sniffs out hidden players nearby and barks
+	isThief: boolean?, -- a Copycat: steals loot, ignores players
+	scale: number?, -- body size (1 = normal)
 	lines: { [string]: { string } },
 }
 
@@ -108,6 +112,7 @@ local Guards: { [string]: GuardTypeDef } = {
 		searchTime = 10,
 		loseSightTime = 5,
 		checksHidingSpots = true,
+		flashlight = true,
 		lines = {
 			Patrol = { "Everything by the book.", "Stay sharp. Always." },
 			Suspicious = { "Something's off.", "I saw that." },
@@ -116,6 +121,66 @@ local Guards: { [string]: GuardTypeDef } = {
 			Return = { "Area clear. For now." },
 			Donut = { "A donut? ...Just one bite." },
 			Catch = { "Sharp as ever." },
+		},
+	},
+	-- Dog Day modifier (and the Museum in M9)
+	Biscuit = {
+		id = "Biscuit",
+		displayName = "Biscuit",
+		color = Color3.fromRGB(200, 150, 90),
+		walkSpeed = 9,
+		chaseSpeed = 18,
+		visionRange = 22,
+		visionAngle = 110,
+		suspicionRate = 0.7,
+		suspicionDecay = 0.4,
+		hearingMult = 1.4,
+		dozeChance = 0.3,
+		dozeTime = { 4, 7 },
+		donutRadius = 25,
+		donutEatTime = 5,
+		searchTime = 6,
+		loseSightTime = 3,
+		checksHidingSpots = false,
+		isDog = true,
+		scale = 0.6,
+		lines = {
+			Patrol = { "*sniff sniff*", "*wags tail*" },
+			Doze = { "*snore*" },
+			Wake = { "Woof?!" },
+			Suspicious = { "Grrr...?", "*sniff* ...?" },
+			Search = { "*sniff sniff sniff*" },
+			Chase = { "WOOF WOOF WOOF!", "ARF ARF!" },
+			Return = { "*wags tail*" },
+			Donut = { "*happy dog noises*" },
+			Catch = { "*proud woof*" },
+			Sniff = { "WOOF! WOOF! (someone's in there!)", "*BARK BARK* (found you!)" },
+		},
+	},
+	-- The rival crew. They race you to the loot and ignore everything else.
+	Copycat = {
+		id = "Copycat",
+		displayName = "Copycat Carl",
+		color = Color3.fromRGB(150, 60, 200),
+		walkSpeed = 11,
+		chaseSpeed = 11,
+		visionRange = 0,
+		visionAngle = 0,
+		suspicionRate = 0,
+		suspicionDecay = 0,
+		hearingMult = 0,
+		dozeChance = 0,
+		dozeTime = { 0, 0 },
+		donutRadius = 0,
+		donutEatTime = 0,
+		searchTime = 0,
+		loseSightTime = 0,
+		checksHidingSpots = false,
+		isThief = true,
+		lines = {
+			Patrol = { "Finders keepers!", "Too slow, rookie!", "The Copycats strike again!" },
+			Steal = { "Mine now!", "Ooh, shiny!", "Thanks for the tip!" },
+			Return = { "Later, losers!", "Copycats out!" },
 		},
 	},
 }

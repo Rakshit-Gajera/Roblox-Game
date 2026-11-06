@@ -20,4 +20,4 @@ Soft launch is after M7. Each milestone after that ships as an update; regular u
 
 ## Ideas parked while building
 
-- (none yet)
+- **Planning / blueprint screen** before a heist (choose an entry, see the layout). Fits best with the Hub (M4) or as its own small update.

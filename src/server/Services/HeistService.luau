@@ -27,6 +27,9 @@ local Format = require(Shared.Util.Format)
 local Targets = require(Shared.Config.Targets)
 local HeistConfig = require(Shared.Config.Heist)
 local Economy = require(Shared.Config.Economy)
+local Modifiers = require(Shared.Config.Modifiers)
+local DailyRoll = require(Shared.Logic.DailyRoll)
+local Placement = require(Shared.Logic.Placement)
 local Types = require(Shared.Types)
 local Net = require(script.Parent.Parent.Net)
 
@@ -61,6 +64,8 @@ export type Run = {
 	lastPosAt: number,
 	teleportedAt: number,
 	stats: RunStats,
+	busy: boolean, -- playing an objective mini-game (stands still)
+	disguisedUntil: number?,
 }
 
 type Session = {
@@ -70,6 +75,7 @@ type Session = {
 	heistsPlayed: number,
 	starting: boolean,
 	cashValue: IntValue?,
+	lastTarget: string,
 }
 
 local heists: { [number]: any } = {}
@@ -122,6 +128,8 @@ local function newRun(player: Player): Run
 		lastPosAt = 0,
 		teleportedAt = 0,
 		stats = { timesCaught = 0, timesSpotted = 0, donutsThrown = 0, bagsThrown = 0, closeCalls = 0 },
+		busy = false,
+		disguisedUntil = nil,
 	}
 end
 
@@ -160,7 +168,7 @@ function HeistService:GetActiveRun(heist: any, player: Player): Run?
 		return nil
 	end
 	local run = heist.runs[player]
-	if not run or run.jailed or run.escaped or run.failed or run.hidden then
+	if not run or run.jailed or run.escaped or run.failed or run.hidden or run.busy then
 		return nil
 	end
 	return run
@@ -171,7 +179,7 @@ function HeistService:ApplySpeed(run: Run)
 	if not hum then
 		return
 	end
-	if run.hidden or run.escaped then
+	if run.hidden or run.escaped or run.busy then
 		hum.WalkSpeed = 0
 		return
 	end
@@ -250,6 +258,98 @@ function HeistService:Unhide(heist: any, run: Run, moveOut: boolean?)
 	end
 	self:ApplySpeed(run)
 	self:Event(heist, "Unhid", { player = run.player.UserId, pos = spot.exit.Position })
+end
+
+-- ── disguises ───────────────────────────────────────────────────────────
+-- A janitor vest, cap and mop as extra parts (they show up over any avatar clothing).
+
+local DISGUISE_COLOR = Color3.fromRGB(80, 120, 150)
+
+local function disguisePart(
+	parent: Instance,
+	attachTo: BasePart,
+	size: Vector3,
+	offset: CFrame,
+	color: Color3,
+	shape: Enum.PartType?
+)
+	local p = Instance.new("Part")
+	p.Name = "DisguisePiece"
+	p.Size = size
+	p.Shape = shape or Enum.PartType.Block
+	p.Color = color
+	p.Material = Enum.Material.Fabric
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CFrame = attachTo.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = attachTo
+	weld.Part1 = p
+	weld.Parent = p
+	p.Parent = parent
+end
+
+function HeistService:ApplyDisguise(heist: any, run: Run)
+	local char = run.player.Character
+	if not char then
+		return
+	end
+	local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	local head = char:FindFirstChild("Head")
+	if not torso or not torso:IsA("BasePart") or not head or not head:IsA("BasePart") then
+		return
+	end
+	local old = char:FindFirstChild("Disguise")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Disguise"
+	folder.Parent = char
+	disguisePart(folder, torso, torso.Size * Vector3.new(1.15, 1.05, 1.35), CFrame.new(), DISGUISE_COLOR)
+	disguisePart(folder, head, Vector3.new(1.35, 0.45, 1.35), CFrame.new(0, head.Size.Y / 2 + 0.15, 0), DISGUISE_COLOR)
+	disguisePart(
+		folder,
+		head,
+		Vector3.new(1.35, 0.12, 0.7),
+		CFrame.new(0, head.Size.Y / 2 - 0.02, -0.8),
+		Color3.fromRGB(40, 50, 60)
+	)
+	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+	if hand and hand:IsA("BasePart") then
+		disguisePart(folder, hand, Vector3.new(0.2, 5, 0.2), CFrame.new(0, 1, -0.4), Color3.fromRGB(150, 110, 70))
+		disguisePart(folder, hand, Vector3.new(1.2, 0.6, 0.6), CFrame.new(0, -1.6, -0.4), Color3.fromRGB(230, 230, 220))
+	end
+	run.disguisedUntil = os.clock() + HeistConfig.Disguise.Duration
+	self:Event(heist, "Disguised", { player = run.player.UserId, seconds = HeistConfig.Disguise.Duration })
+end
+
+--- reason: "blown" (ran), "expired", "caught", "ended"
+function HeistService:RemoveDisguise(heist: any, run: Run, reason: string)
+	if not run.disguisedUntil then
+		return
+	end
+	run.disguisedUntil = nil
+	local char = run.player.Character
+	local folder = char and char:FindFirstChild("Disguise")
+	if folder then
+		folder:Destroy()
+	end
+	if reason ~= "ended" then
+		self:Event(heist, "DisguiseOff", { player = run.player.UserId, reason = reason })
+	end
+end
+
+-- Tiny Thieves modifier: shrink everyone in the heist (and grow them back afterwards).
+local function applyScale(run: Run, scale: number)
+	local char = run.player.Character
+	if char then
+		pcall(function()
+			char:ScaleTo(scale)
+		end)
+	end
 end
 
 -- ── donuts ──────────────────────────────────────────────────────────────
@@ -348,6 +448,11 @@ function HeistService:OnCaught(heist: any, run: Run, guard: any)
 	if run.hidden then
 		self:Unhide(heist, run, false)
 	end
+	if run.busy then
+		services.ObjectiveService:CancelFor(run.player) -- caught mid-lockpick!
+		run.busy = false
+	end
+	self:RemoveDisguise(heist, run, "caught")
 	run.stats.timesCaught += 1
 	run.sprinting = false
 	local items = services.LootService:Confiscate(run)
@@ -446,7 +551,7 @@ local function nextUpLines(heist: any, grade: Grading.Grade, success: boolean, b
 		end
 	end
 	if not gotSafe then
-		table.insert(lines, "Rumour: something shiny sits on the back-room safe...")
+		table.insert(lines, "Rumour: the shiniest loot hides behind locks — crack the safe or the cases!")
 	end
 	table.insert(lines, "Coming soon: ranks, upgrades and gadgets to unlock!")
 	return lines
@@ -463,12 +568,30 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 	local seed = SeededRandom.hash(os.time(), id, seedRng:NextInteger(1, 1e9))
 	local rng = SeededRandom.new(seed)
 
+	-- today's modifier (the same in every server — Logic/DailyRoll)
+	local modifier = Modifiers.ById[DailyRoll.modifierForDay(TimeKeys.dayNumber(os.time()))]
+	local effects = modifier.effects :: any
+
+	-- party scaling + modifier: Double Trouble doubles guards and loot, Dog Day adds Biscuit
+	local scaling = Scaling.forParty(#players, target.guards, effects.guardMult)
+	local guardTypes = table.clone(scaling.guardTypes)
+	for _ = 1, effects.extraDogs or 0 do
+		table.insert(guardTypes, "Biscuit")
+	end
+	local lootFactor = effects.lootMult or 1
+	if lootFactor > 1 then
+		scaling.lootMult *= 1.5 -- every loot spot is used, and each is worth more
+	end
+	local visionMult = scaling.visionMult * (effects.guardVisionMult or 1)
+
+	-- pick a layout variant, then this run's placements (loot, hiding spots, cameras, routes)
 	local layoutModule = Shared.Layouts:FindFirstChild(target.layout) :: ModuleScript
 	local layout = require(layoutModule) :: any
-	local variantIndex = rng:NextInteger(1, #layout.Variants)
-
-	local scaling = Scaling.forParty(#players, target.guards)
-	local built = services.LayoutBuilder:Build(target.layout, variantIndex, origin, id)
+	local variant = layout.Variants[rng:NextInteger(1, #layout.Variants)]
+	local resolved =
+		Placement.resolve(variant, rng:Fork("placement"), { guardCount = #guardTypes, lootFactor = lootFactor })
+	local built =
+		services.LayoutBuilder:Build(resolved, origin, id, target.layout, { slippery = effects.slippery == true })
 
 	local heist = {
 		id = id,
@@ -477,7 +600,13 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		seed = seed,
 		rng = rng,
 		scaling = scaling,
+		modifier = modifier,
+		variantName = resolved.name,
 		built = built,
+		camerasOffUntil = 0,
+		powerOutUntil = 0,
+		activeEvent = nil :: string?,
+		lockedLoot = {},
 		phase = "Infiltrate" :: Types.HeistPhase,
 		startClock = os.clock(),
 		alarmRaised = false,
@@ -495,16 +624,43 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		acc = { think = 0, zone = 0, noise = 0, state = 0 },
 	}
 	heists[id] = heist
-	print(string.format("[Heist] #%d started: %s, %d player(s), slot %d", id, target.displayName, #players, slot))
+	print(
+		string.format(
+			"[Heist] #%d started: %s (%s), modifier %s, %d player(s), slot %d",
+			id,
+			target.displayName,
+			resolved.name,
+			modifier.name,
+			#players,
+			slot
+		)
+	)
 
 	services.LootService:SpawnLoot(heist)
-	services.GuardService:SpawnGuards(heist, scaling.guardTypes, scaling.visionMult)
+	services.GuardService:SpawnGuards(heist, guardTypes, visionMult)
+	services.CameraService:Spawn(heist)
+	services.ObjectiveService:WireHeist(heist)
+	services.EventService:Schedule(heist)
 
 	-- wire up interactables
+	for _, pickup in built.disguisePickups do
+		pickup.prompt.Triggered:Connect(function(player)
+			local run = self:GetActiveRun(heist, player)
+			if not run or not pickup.part.Parent then
+				return
+			end
+			if run.disguisedUntil then
+				return self:Toast(player, "You're already in disguise!")
+			end
+			pickup.prompt.Enabled = false
+			pickup.part.Transparency = 1
+			self:ApplyDisguise(heist, run)
+		end)
+	end
 	for _, spot in built.hideSpots do
 		spot.prompt.Triggered:Connect(function(player)
 			local run = heist.runs[player]
-			if not run or heist.ended or run.jailed or run.escaped or run.failed then
+			if not run or heist.ended or run.jailed or run.escaped or run.failed or run.busy then
 				return
 			end
 			if run.hidden == spot then
@@ -547,9 +703,13 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		session.starting = false
 		session.heist = heist
 		session.heistsPlayed += 1
+		session.lastTarget = target.id
 		local run = newRun(player)
 		heist.runs[player] = run
 		teleport(run, built.spawn * CFrame.new((i - 1) * 3, 0, 0))
+		if effects.playerScale then
+			applyScale(run, effects.playerScale)
+		end
 		self:ApplySpeed(run)
 		services.LootService:UpdateBagVisual(run)
 		services.TelemetryService:Funnel(player, "HeistStarted")
@@ -557,9 +717,13 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 
 	self:Event(heist, "HeistStarted", {
 		targetName = target.displayName,
+		variantName = resolved.name,
 		blurb = target.blurb,
 		lootTarget = heist.lootTarget,
 		parTime = target.parTime,
+		modifierId = modifier.id,
+		modifierName = modifier.name,
+		modifierDesc = modifier.description,
 	})
 	return heist
 end
@@ -628,9 +792,16 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 		bagsThrown = totals.bagsThrown,
 	})
 	local base = heist.securedValue * (if success then 1 else Economy.FailedHeistSecuredPayoutRatio)
+	-- today's modifier pays its cash bonus; Speed Run adds a bonus for the Speedy star
+	local effects = heist.modifier.effects :: any
+	local modifierMult = heist.modifier.cashMultiplier
+	if effects.speedyBonus and grade.speedy then
+		modifierMult *= 1 + effects.speedyBonus
+	end
 	local payout = Payout.compute({
 		baseLoot = base,
 		targetMultiplier = heist.target.cashMultiplier,
+		modifierMultiplier = modifierMult,
 		partySize = heist.partySize,
 		stars = grade.stars,
 	})
@@ -647,8 +818,13 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 	for player, run in heist.runs do
 		local session = sessions[player]
 		services.ObjectiveService:CancelFor(player)
+		run.busy = false
 		if run.hidden then
 			self:Unhide(heist, run, false)
+		end
+		self:RemoveDisguise(heist, run, "ended")
+		if effects.playerScale then
+			applyScale(run, 1)
 		end
 		local hrp = hrpOf(player)
 		if hrp then
@@ -671,6 +847,7 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 		end
 
 		local recap: Types.RecapPayload = {
+			targetId = heist.target.id,
 			targetName = heist.target.displayName,
 			escaped = success,
 			failReason = if success then nil else (failReason or "Busted!"),
@@ -748,6 +925,14 @@ local function noiseTick(self: any, heist: any, _dt: number)
 				radius += HeistConfig.Noise.HeavyBagExtraRadius
 			end
 		end
+		-- disguises: running blows your cover; they also wear off
+		if run.disguisedUntil then
+			if moving and run.sprinting then
+				self:RemoveDisguise(heist, run, "blown")
+			elseif now >= run.disguisedUntil then
+				self:RemoveDisguise(heist, run, "expired")
+			end
+		end
 		if radius > 0 then
 			services.GuardService:OnNoise(heist, hrp.Position, radius)
 			self:Event(heist, "Noise", { pos = hrp.Position, radius = radius, player = run.player.UserId })
@@ -790,7 +975,13 @@ local function pushState(heist: any)
 			donuts = run.donuts,
 			jailed = run.jailed,
 			hidden = run.hidden ~= nil,
-			modifierName = nil,
+			modifierName = heist.modifier.name,
+			modifierDesc = heist.modifier.description,
+			camerasOff = if heist.camerasOffUntil > now and #(heist.cameras or {}) > 0
+				then heist.camerasOffUntil - now
+				else nil,
+			disguise = if run.disguisedUntil then math.max(0, run.disguisedUntil - now) else nil,
+			busy = run.busy,
 		}
 		Net.fire(player, "HeistState", payload)
 	end
@@ -808,8 +999,11 @@ function HeistService:Step(dt: number)
 		acc.state += dt
 
 		if acc.think >= services.GuardService.THINK_DT then
+			local stepDt = acc.think
 			acc.think = 0
 			services.GuardService:Step(heist)
+			services.CameraService:Step(heist, stepDt)
+			services.EventService:Step(heist)
 		end
 		if heist.ended then
 			continue
@@ -856,12 +1050,22 @@ local function placeCharacter(player: Player)
 			run.hidden = nil
 			run.savedTransparency = {}
 		end
+		-- a fresh character has no disguise parts and normal size
+		run.disguisedUntil = nil
+		if run.busy then
+			services.ObjectiveService:CancelFor(player)
+			run.busy = false
+		end
 		if run.jailed then
 			teleport(run, heist.built.jailInside)
 		else
 			teleport(run, heist.built.spawn)
 		end
 		run.sprinting = false
+		local scale = (heist.modifier.effects :: any).playerScale
+		if scale then
+			applyScale(run, scale)
+		end
 		HeistService:ApplySpeed(run)
 		services.LootService:UpdateBagVisual(run)
 	else
@@ -872,16 +1076,17 @@ local function placeCharacter(player: Player)
 	end
 end
 
-local function requestStart(player: Player, delaySeconds: number)
+local function requestStart(player: Player, delaySeconds: number, targetId: string?)
 	local session = sessions[player]
 	if not session or session.heist or session.starting then
 		return
 	end
 	session.starting = true
+	local chosen = targetId or session.lastTarget
 	task.delay(delaySeconds, function()
 		if sessions[player] == session and not session.heist and player.Parent then
 			local ok, err = pcall(function()
-				HeistService:StartHeist({ player }, "CornerShop")
+				HeistService:StartHeist({ player }, chosen)
 			end)
 			if not ok then
 				session.starting = false
@@ -896,8 +1101,15 @@ local function onPlayerAdded(player: Player)
 	if sessions[player] then
 		return
 	end
-	local session: Session =
-		{ cash = Economy.StartingCash, best = {}, heist = nil, heistsPlayed = 0, starting = false, cashValue = nil }
+	local session: Session = {
+		cash = Economy.StartingCash,
+		best = {},
+		heist = nil,
+		heistsPlayed = 0,
+		starting = false,
+		cashValue = nil,
+		lastTarget = "CornerShop",
+	}
 	sessions[player] = session
 
 	local leaderstats = Instance.new("Folder")
@@ -1018,9 +1230,14 @@ function HeistService:Start()
 		self:ThrowDonut(heist, run, dir)
 	end)
 
-	Net.on("RequestPlayAgain", { rate = { 3, 0.5 } }, function(player)
-		print("[Heist] play again requested by", player.Name)
-		requestStart(player, 0.4)
+	Net.on("RequestPlayAgain", { rate = { 3, 0.5 } }, function(player, targetId)
+		-- the recap lets you pick a target; ranks gate targets from M3 on
+		local target = if typeof(targetId) == "string" then Targets.ById[targetId] else nil
+		if targetId ~= nil and (not target or not target.enabled) then
+			return Net.reject(player, "RequestPlayAgain", "bad target")
+		end
+		print("[Heist] play again requested by", player.Name, target and target.id or "(same target)")
+		requestStart(player, 0.4, target and target.id)
 	end)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)

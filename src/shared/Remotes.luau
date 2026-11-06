@@ -16,14 +16,14 @@ local NAMES = {
 	"RequestThrowBag", -- (direction: Vector3)
 	"RequestDropBag", -- ()
 	"RequestThrowDonut", -- (direction: Vector3)
-	"SubmitMinigame", -- (challengeId: number, hitTimes: {number})
-	"RequestPlayAgain", -- ()
+	"SubmitMinigame", -- (challengeId: number, answer: table | false to give up)
+	"RequestPlayAgain", -- (targetId: string?)
 
 	-- server → client
 	"HeistState", -- (state: Types.HeistStatePayload)
 	"HeistEvent", -- (kind: string, data: table) — juice triggers: loot grabbed, secured, caught, close call...
 	"ShowRecap", -- (recap: Types.RecapPayload)
-	"StartMinigame", -- (challengeId: number, kind: string, seed: number, options: table)
+	"StartMinigame", -- (challengeId: number, kind: "Jailbreak"|"Lockpick"|"Hack"|"SafeCrack", seed: number, options: table)
 	"Toast", -- (text: string, color: Color3?)
 }
 

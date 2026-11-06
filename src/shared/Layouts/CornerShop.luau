@@ -1,330 +1,427 @@
---!strict
+--!nonstrict
+-- (layout files are plain data with optional fields; nonstrict avoids false type errors)
 --[[
-	Corner Shop layout (tier 1, tutorial target).
+	Corner Shop layout (tier 1, tutorial target). Three variants; one is picked per run,
+	then Logic/Placement picks which candidate loot / hiding / donut / disguise spots are used.
 
-	All positions are in studs, relative to the heist origin. Floor is y = 0.
-	The shop interior spans x = -30..30, z = -20..20. The street (front) is +z.
+	CLASSIC                                         LATE NIGHT
+	z=-20 ┌─────────── back wall ─────[back door]┐  ┌─[office]──── fridge ────────[back door]┐
+	      │ SHELF  SHELF     │ BACK ROOM (safe)  │  │ safe  │                                │
+	      │  S1     S2       └──[door]───────────┤  │───────┘   ══════ shelf ══════          │
+	      │ fridge                 COUNTER + till│  │            ══════ shelf ══════  COUNTER │
+	z=+20 └──────────[front door]────────────────┘  └──────────[front door]──────────────────┘
 
-	    z = -20  ┌──────────────── back wall ──────[back door]┐
-	             │ SHELF   SHELF        │   BACK ROOM (safe)   │
-	             │   S1      S2         └──[door]──────────────┤ z = -8
-	             │                                             │
-	             │ fridge                       COUNTER + till │
-	    z = +20  └──────────[front door]───────────────────────┘
-	                         STREET  ·  getaway van
+	RENOVATION = Classic mirrored (back room on the left) plus scaffolding and paint cans.
 
-	Variants (M2) reuse the same builder; each variant is a full description.
+	All positions are studs from the heist origin; floor y = 0; the street is +z.
 ]]
 
-local Layout = {}
-
-local WALL_H = 12
-local WALL_T = 1
+local Kit = require(script.Parent.Parent.Util.LayoutKit)
+local box, wallX, wallZ, wp = Kit.box, Kit.wallX, Kit.wallZ, Kit.wp
 
 local FLOOR = Color3.fromRGB(235, 222, 196)
 local WALL = Color3.fromRGB(245, 160, 120)
 local WALL_IN = Color3.fromRGB(255, 236, 205)
 local SHELF = Color3.fromRGB(120, 180, 230)
+local WOOD = Color3.fromRGB(190, 140, 80)
 
-type Box = {
-	name: string,
-	pos: Vector3,
-	size: Vector3,
-	color: Color3,
-	material: string?,
-	transparency: number?,
-	collide: boolean?,
-	shape: string?, -- "Block" | "Ball" | "Cylinder"
-	asset: string?, -- name of a Model in ReplicatedStorage.Assets that replaces this box
-	yaw: number?, -- degrees
+-- The building shell every variant shares: floor, outer walls with front + back doors.
+local function shell(): { Kit.Box }
+	return Kit.concat(
+		Kit.outdoors(30, 20, -20),
+		{
+			box(
+				"Floor",
+				Vector3.new(0, 0.06, 0),
+				Vector3.new(60, 0.12, 40),
+				FLOOR,
+				{ material = "WoodPlanks", slippery = true }
+			),
+			box("Lamp", Vector3.new(-12, 6, 30), Vector3.new(0.6, 12, 0.6), Color3.fromRGB(50, 50, 55)),
+			box("Lamp", Vector3.new(14, 6, 30), Vector3.new(0.6, 12, 0.6), Color3.fromRGB(50, 50, 55)),
+			box(
+				"Dumpster",
+				Vector3.new(10, 2.5, -27),
+				Vector3.new(6, 5, 4),
+				Color3.fromRGB(40, 120, 70),
+				{ asset = "Dumpster" }
+			),
+		},
+		wallX("FrontWall", 20, -30.5, 30.5, { { -4, 4 } }, WALL),
+		wallX("BackWall", -20, -30.5, 30.5, { { 22, 27 } }, WALL),
+		wallZ("LeftWall", -30, -20, 20, {}, WALL),
+		wallZ("RightWall", 30, -20, 20, {}, WALL)
+	)
+end
+
+local SHARED = {
+	signs = {
+		{
+			text = "CORNER SHOP",
+			pos = Vector3.new(0, 13.5, 20.6),
+			size = Vector3.new(20, 3, 0.4),
+			color = Color3.fromRGB(255, 220, 70),
+		},
+	},
+	lights = {
+		{ pos = Vector3.new(-14, 10, 0), range = 34, brightness = 1.2 },
+		{ pos = Vector3.new(14, 10, 6), range = 30, brightness = 1.2 },
+		{ pos = Vector3.new(17, 9, -14), range = 22, brightness = 0.8 },
+		{ pos = Vector3.new(-12, 11.5, 30), range = 24, brightness = 1.5 },
+		{ pos = Vector3.new(14, 11.5, 30), range = 24, brightness = 1.5 },
+	},
+	playerSpawn = Vector3.new(16, 3, 38),
+	van = { pos = Vector3.new(-22, 0, 40), yaw = 90 },
+	jail = { pos = Vector3.new(-20, 0, -33), exit = Vector3.new(-20, 3, -25) },
+	entries = {
+		{ name = "Front Door", pos = Vector3.new(0, 3, 22) },
+		{ name = "Back Door", pos = Vector3.new(24.5, 3, -22) },
+	},
 }
 
--- A wall running along X at a given z, from x0 to x1, with door/window gaps {x0, x1}.
-local function wallX(name: string, z: number, x0: number, x1: number, gaps: { { number } }, color: Color3): { Box }
-	local out = {}
-	local cursor = x0
-	table.sort(gaps, function(a, b)
-		return a[1] < b[1]
-	end)
-	local function seg(a: number, b: number)
-		if b - a > 0.01 then
-			table.insert(out, {
-				name = name,
-				pos = Vector3.new((a + b) / 2, WALL_H / 2, z),
-				size = Vector3.new(b - a, WALL_H, WALL_T),
-				color = color,
-			})
+local function withShared(v: { [string]: any }): any
+	for k, val in SHARED do
+		if v[k] == nil then
+			v[k] = val
 		end
 	end
-	for _, g in gaps do
-		seg(cursor, g[1])
-		cursor = g[2]
-	end
-	seg(cursor, x1)
-	return out
+	return v
 end
 
--- A wall running along Z at a given x.
-local function wallZ(name: string, x: number, z0: number, z1: number, gaps: { { number } }, color: Color3): { Box }
-	local out = {}
-	for _, b in wallX(name, 0, z0, z1, gaps, color) do
-		-- swap axes: the X-wall builder's x becomes our z
-		table.insert(out, {
-			name = b.name,
-			pos = Vector3.new(x, b.pos.Y, b.pos.X),
-			size = Vector3.new(WALL_T, b.size.Y, b.size.X),
-			color = b.color,
-		})
-	end
-	return out
-end
+-- ── CLASSIC ─────────────────────────────────────────────────────────────
 
-local function concat(...: { Box }): { Box }
-	local out = {}
-	for i = 1, select("#", ...) do
-		for _, b in (select(i, ...)) do
-			table.insert(out, b)
-		end
-	end
-	return out
-end
+local classicRoute = {
+	wp(4, 15, 3, true), -- Snooze's favourite chair
+	wp(13, 3),
+	wp(13, -14, 2, true), -- back room
+	wp(13, 3),
+	wp(-2, -4),
+	wp(-2, -15),
+	wp(-14, -15, 1),
+	wp(-24, -13),
+	wp(-24, 13, 2, true), -- by the fridge
+	wp(-14, 13),
+}
 
-local geometry: { Box } = concat(
-	{
-		-- outdoor ground, sidewalk and street
+local classic = withShared({
+	name = "Classic",
+	geometry = Kit.concat(
+		shell(),
+		wallX("BackRoomWall", -8, 4, 30, { { 10, 16 } }, WALL_IN),
+		wallZ("BackRoomSide", 4, -20, -8, {}, WALL_IN),
 		{
-			name = "Ground",
-			pos = Vector3.new(0, -0.5, 5),
-			size = Vector3.new(160, 1, 130),
-			color = Color3.fromRGB(110, 170, 90),
-			material = "Grass",
-		},
+			box(
+				"BackRoomFloor",
+				Vector3.new(17, 0.08, -14),
+				Vector3.new(26, 0.12, 12),
+				Color3.fromRGB(180, 175, 170),
+				{ material = "Concrete", slippery = true }
+			),
+			box("Shelf", Vector3.new(-20, 3, -3), Vector3.new(3, 6, 18), SHELF, { asset = "Shelf" }),
+			box("Shelf", Vector3.new(-8, 3, -3), Vector3.new(3, 6, 18), SHELF, { asset = "Shelf" }),
+			box(
+				"Fridge",
+				Vector3.new(-28.5, 4, 8),
+				Vector3.new(2, 8, 14),
+				Color3.fromRGB(210, 240, 255),
+				{ asset = "Fridge", material = "Glass", transparency = 0.2 }
+			),
+			box(
+				"Counter",
+				Vector3.new(17, 1.75, 11),
+				Vector3.new(14, 3.5, 3),
+				Color3.fromRGB(170, 110, 70),
+				{ asset = "Counter", material = "Wood" }
+			),
+			box(
+				"Register",
+				Vector3.new(20, 4.2, 11),
+				Vector3.new(2, 1.4, 1.6),
+				Color3.fromRGB(60, 60, 70),
+				{ asset = "Register" }
+			),
+			box(
+				"Crate",
+				Vector3.new(26, 2, -17),
+				Vector3.new(4, 4, 4),
+				WOOD,
+				{ asset = "Crate", material = "WoodPlanks" }
+			),
+			box(
+				"Crate",
+				Vector3.new(21.5, 1.5, -18),
+				Vector3.new(3, 3, 3),
+				WOOD,
+				{ asset = "Crate", material = "WoodPlanks" }
+			),
+			box(
+				"BreakTable",
+				Vector3.new(9, 1.5, -12.5),
+				Vector3.new(4, 3, 3),
+				Color3.fromRGB(150, 150, 160),
+				{ asset = "Table" }
+			),
+			box(
+				"SnoozeChair",
+				Vector3.new(4, 1, 17.5),
+				Vector3.new(2.5, 2, 2.5),
+				Color3.fromRGB(90, 70, 160),
+				{ asset = "Chair" }
+			),
+		}
+	),
+	signs = {
+		SHARED.signs[1],
 		{
-			name = "Sidewalk",
-			pos = Vector3.new(0, 0.05, 25),
-			size = Vector3.new(100, 0.1, 10),
-			color = Color3.fromRGB(190, 190, 195),
-			material = "Concrete",
-		},
-		{
-			name = "Street",
-			pos = Vector3.new(0, 0.04, 40),
-			size = Vector3.new(160, 0.08, 20),
-			color = Color3.fromRGB(70, 72, 80),
-			material = "Asphalt",
-		},
-		{
-			name = "Alley",
-			pos = Vector3.new(0, 0.05, -30),
-			size = Vector3.new(80, 0.1, 20),
-			color = Color3.fromRGB(140, 135, 130),
-			material = "Concrete",
-		},
-		{
-			name = "Floor",
-			pos = Vector3.new(0, 0.06, 0),
-			size = Vector3.new(60, 0.12, 40),
-			color = FLOOR,
-			material = "WoodPlanks",
-		},
-		{
-			name = "BackRoomFloor",
-			pos = Vector3.new(17, 0.08, -14),
-			size = Vector3.new(26, 0.12, 12),
-			color = Color3.fromRGB(180, 175, 170),
-			material = "Concrete",
+			text = "STAFF ONLY",
+			pos = Vector3.new(13, 9.5, -7.4),
+			size = Vector3.new(6, 1.4, 0.2),
+			color = Color3.fromRGB(255, 255, 255),
 		},
 	},
-	-- outer walls
-	wallX("FrontWall", 20, -30.5, 30.5, { { -4, 4 } }, WALL),
-	wallX("BackWall", -20, -30.5, 30.5, { { 22, 27 } }, WALL),
-	wallZ("LeftWall", -30, -20, 20, {}, WALL),
-	wallZ("RightWall", 30, -20, 20, {}, WALL),
-	-- back room partition with a doorway
-	wallX("BackRoomWall", -8, 4, 30, { { 10, 16 } }, WALL_IN),
-	wallZ("BackRoomSide", 4, -20, -8, {}, WALL_IN),
+
+	objectives = {
+		{ id = "safe", kind = "Safe", pos = Vector3.new(27, 1.75, -11) },
+	},
+
+	loot = {
+		{ pos = Vector3.new(20, 5.3, 11), tag = "register", boost = 1, always = true },
+		{ pos = Vector3.new(13, 4.1, 11), tag = "counter", boost = 1.4 },
+		{ pos = Vector3.new(24.5, 4.1, 11), tag = "counter", boost = 1.2 },
+		{ pos = Vector3.new(-18, 3.2, -9), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-22, 3.2, 1), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-18.2, 3.2, 4), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-6, 3.2, -6), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-10, 3.2, 3), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-6.2, 3.2, -10), tag = "shelf", boost = 1.2 },
+		{ pos = Vector3.new(-26.8, 3, 4), tag = "shelf", boost = 1.2 },
+		{ pos = Vector3.new(23, 1, -13), tag = "storage", boost = 1.5 },
+		{ pos = Vector3.new(17, 1, -17.5), tag = "storage", boost = 1.3 },
+		{ pos = Vector3.new(27, 4.2, -11), tag = "safe", boost = 2, locked = "safe" },
+	},
+	lootCount = { 8, 10 },
+
+	hide = {
+		{ kind = "Locker", pos = Vector3.new(6, 3.5, -18), exit = Vector3.new(6, 3, -15) },
+		{ kind = "Box", pos = Vector3.new(-27, 1.75, -17.5), exit = Vector3.new(-23.5, 3, -17) },
+		{ kind = "Plant", pos = Vector3.new(-9, 2.5, 17.5), exit = Vector3.new(-9, 3, 14.5) },
+		{ kind = "Box", pos = Vector3.new(-1, 1.75, 8), exit = Vector3.new(2.5, 3, 8) },
+		{ kind = "Plant", pos = Vector3.new(27.5, 2.5, 17.5), exit = Vector3.new(24.5, 3, 17) },
+	},
+	hideCount = { 3, 4 },
+
+	donuts = { Vector3.new(9, 3.4, -12.5), Vector3.new(23, 4.1, 12), Vector3.new(-26.8, 3, 12) },
+	donutCount = { 1, 2 },
+
+	disguises = { { pos = Vector3.new(28.3, 3, 3) }, { pos = Vector3.new(-10, 3, -26) } },
+	disguiseCount = { 1, 1 },
+
+	routes = { classicRoute, Kit.reversed(classicRoute) },
+})
+
+-- ── RENOVATION (mirror of Classic + building-site clutter) ──────────────
+
+local renovation = Kit.mirror(classic, "Renovation")
+for _, b in
 	{
-		-- furniture
-		{ name = "Shelf", asset = "Shelf", pos = Vector3.new(-20, 3, -3), size = Vector3.new(3, 6, 18), color = SHELF },
-		{ name = "Shelf", asset = "Shelf", pos = Vector3.new(-8, 3, -3), size = Vector3.new(3, 6, 18), color = SHELF },
-		{
-			name = "Fridge",
-			asset = "Fridge",
-			pos = Vector3.new(-28.5, 4, 8),
-			size = Vector3.new(2, 8, 14),
-			color = Color3.fromRGB(210, 240, 255),
-			material = "Glass",
-			transparency = 0.2,
-		},
-		{
-			name = "Counter",
-			asset = "Counter",
-			pos = Vector3.new(17, 1.75, 11),
-			size = Vector3.new(14, 3.5, 3),
-			color = Color3.fromRGB(170, 110, 70),
-			material = "Wood",
-		},
-		{
-			name = "Register",
-			asset = "Register",
-			pos = Vector3.new(20, 4.2, 11),
-			size = Vector3.new(2, 1.4, 1.6),
-			color = Color3.fromRGB(60, 60, 70),
-		},
-		{
-			name = "Crate",
-			asset = "Crate",
-			pos = Vector3.new(26, 2, -17),
-			size = Vector3.new(4, 4, 4),
-			color = Color3.fromRGB(190, 140, 80),
-			material = "WoodPlanks",
-		},
-		{
-			name = "Crate",
-			asset = "Crate",
-			pos = Vector3.new(21.5, 1.5, -18),
-			size = Vector3.new(3, 3, 3),
-			color = Color3.fromRGB(190, 140, 80),
-			material = "WoodPlanks",
-		},
-		{
-			name = "BreakTable",
-			asset = "Table",
-			pos = Vector3.new(9, 1.5, -12.5),
-			size = Vector3.new(4, 3, 3),
-			color = Color3.fromRGB(150, 150, 160),
-		},
-		{
-			name = "Safe",
-			asset = "Safe",
-			pos = Vector3.new(27, 1.75, -11),
-			size = Vector3.new(3, 3.5, 3),
-			color = Color3.fromRGB(80, 85, 95),
-			material = "Metal",
-		},
-		{
-			name = "SnoozeChair",
-			asset = "Chair",
-			pos = Vector3.new(4, 1, 17.5),
-			size = Vector3.new(2.5, 2, 2.5),
-			color = Color3.fromRGB(90, 70, 160),
-		},
-		-- outdoor decor
-		{
-			name = "Lamp",
-			pos = Vector3.new(-12, 6, 30),
-			size = Vector3.new(0.6, 12, 0.6),
-			color = Color3.fromRGB(50, 50, 55),
-			collide = true,
-		},
-		{
-			name = "Lamp",
-			pos = Vector3.new(14, 6, 30),
-			size = Vector3.new(0.6, 12, 0.6),
-			color = Color3.fromRGB(50, 50, 55),
-			collide = true,
-		},
-		{
-			name = "Dumpster",
-			asset = "Dumpster",
-			pos = Vector3.new(10, 2.5, -27),
-			size = Vector3.new(6, 5, 4),
-			color = Color3.fromRGB(40, 120, 70),
-		},
+		box(
+			"Scaffold",
+			Vector3.new(20, 5, 18),
+			Vector3.new(10, 0.5, 3),
+			Color3.fromRGB(230, 170, 40),
+			{ asset = "Scaffold" }
+		),
+		box("ScaffoldLeg", Vector3.new(15.5, 2.5, 18), Vector3.new(0.4, 5, 0.4), Color3.fromRGB(120, 120, 130)),
+		box("ScaffoldLeg", Vector3.new(24.5, 2.5, 18), Vector3.new(0.4, 5, 0.4), Color3.fromRGB(120, 120, 130)),
+		box(
+			"PaintCans",
+			Vector3.new(26, 0.8, 6),
+			Vector3.new(3, 1.6, 2),
+			Color3.fromRGB(240, 90, 120),
+			{ asset = "PaintCans" }
+		),
+		box(
+			"DropCloth",
+			Vector3.new(14, 0.15, -2),
+			Vector3.new(10, 0.1, 8),
+			Color3.fromRGB(240, 240, 235),
+			{ collide = false }
+		),
 	}
-)
-
-Layout.Id = "CornerShop"
-
-type Waypoint = { pos: Vector3, wait: number, doze: boolean }
-
--- A patrol waypoint on the floor: wp(x, z, waitSeconds, mayDozeHere)
-local function wp(x: number, z: number, wait: number?, doze: boolean?): Waypoint
-	return { pos = Vector3.new(x, 0, z), wait = wait or 0, doze = doze == true }
+do
+	table.insert(renovation.geometry, b)
 end
-
-Layout.Variants = {
+renovation.signs = {
+	SHARED.signs[1],
 	{
-		name = "Classic",
-		geometry = geometry,
+		text = "WET PAINT!",
+		pos = Vector3.new(20, 8, 19.4),
+		size = Vector3.new(6, 1.4, 0.2),
+		color = Color3.fromRGB(255, 90, 120),
+	},
+	{
+		text = "STAFF ONLY",
+		pos = Vector3.new(-13, 9.5, -7.4),
+		size = Vector3.new(6, 1.4, 0.2),
+		color = Color3.fromRGB(255, 255, 255),
+	},
+}
 
-		-- Big sign over the front door (SurfaceGui text)
-		signs = {
-			{
-				text = "CORNER SHOP",
-				pos = Vector3.new(0, 13.5, 20.6),
-				size = Vector3.new(20, 3, 0.4),
-				color = Color3.fromRGB(255, 220, 70),
-			},
-			{
-				text = "STAFF ONLY",
-				pos = Vector3.new(13, 9.5, -7.4),
-				size = Vector3.new(6, 1.4, 0.2),
-				color = Color3.fromRGB(255, 255, 255),
-			},
-		},
+-- ── LATE NIGHT (sideways aisles, safe in a corner office) ───────────────
 
-		lights = {
-			{ pos = Vector3.new(-14, 10, 0), range = 34, brightness = 1.2 },
-			{ pos = Vector3.new(14, 10, 6), range = 30, brightness = 1.2 },
-			{ pos = Vector3.new(17, 9, -14), range = 22, brightness = 0.8 },
-			{ pos = Vector3.new(-12, 11.5, 30), range = 24, brightness = 1.5 },
-			{ pos = Vector3.new(14, 11.5, 30), range = 24, brightness = 1.5 },
-		},
+local lateRouteA = {
+	wp(4, 15, 3, true),
+	wp(8, 13),
+	wp(8, 4),
+	wp(20, 4, 1),
+	wp(20, -14, 2, true),
+	wp(-12, -14),
+	wp(-12, -6),
+	wp(-26, -6, 2, true),
+	wp(-26, 13),
+	wp(-14, 13),
+}
+local lateRouteB = {
+	wp(4, 15, 2),
+	wp(8, 13),
+	wp(8, 3),
+	wp(-24, 3, 2, true),
+	wp(-24, -6),
+	wp(14, -6, 1),
+	wp(14, 4),
+	wp(8, 5),
+	wp(8, 13),
+}
 
-		playerSpawn = Vector3.new(16, 3, 38),
-		van = { pos = Vector3.new(-22, 0, 40), yaw = 90 },
-		jail = { pos = Vector3.new(-20, 0, -33), exit = Vector3.new(-20, 3, -25) },
-
-		-- Loot spots: tag decides the item pool; boost makes rare items more likely.
-		loot = {
-			{ pos = Vector3.new(20, 5.3, 11), tag = "register", boost = 1 },
-			{ pos = Vector3.new(13, 4.1, 11), tag = "counter", boost = 1.4 },
-			{ pos = Vector3.new(-18, 3.2, -9), tag = "shelf", boost = 1 },
-			{ pos = Vector3.new(-22, 3.2, 1), tag = "shelf", boost = 1 },
-			{ pos = Vector3.new(-6, 3.2, -6), tag = "shelf", boost = 1 },
-			{ pos = Vector3.new(-10, 3.2, 3), tag = "shelf", boost = 1 },
-			{ pos = Vector3.new(-26.8, 3, 4), tag = "shelf", boost = 1.2 },
-			{ pos = Vector3.new(23, 1, -13), tag = "storage", boost = 1.5 },
-			{ pos = Vector3.new(27, 4.2, -11), tag = "safe", boost = 2 },
-		},
-
-		-- Hiding spots. `exit` is where you pop out.
-		hide = {
-			{ kind = "Locker", pos = Vector3.new(6, 3.5, -18), exit = Vector3.new(6, 3, -15) },
-			{ kind = "Box", pos = Vector3.new(-27, 1.75, -17.5), exit = Vector3.new(-23.5, 3, -17) },
-			{ kind = "Plant", pos = Vector3.new(-9, 2.5, 17.5), exit = Vector3.new(-9, 3, 14.5) },
-			{ kind = "Box", pos = Vector3.new(-1, 1.75, 8), exit = Vector3.new(2.5, 3, 8) },
-		},
-
-		-- Donut pickups (throw them to distract guards)
-		donuts = {
-			Vector3.new(9, 3.4, -12.5),
-			Vector3.new(23, 4.1, 12),
-		},
-
-		-- Guard patrol routes. wait = seconds to pause; doze = may fall asleep here.
-		routes = {
-			{
-				wp(4, 15, 3, true), -- Snooze's favourite chair
-				wp(13, 3),
-				wp(13, -14, 2, true), -- back room
-				wp(13, 3),
-				wp(-2, -4),
-				wp(-2, -15),
-				wp(-14, -15, 1),
-				wp(-24, -13),
-				wp(-24, 13, 2, true), -- by the fridge
-				wp(-14, 13),
-			},
-		},
-
-		-- Entry points (used by the planning screen in M2)
-		entries = {
-			{ name = "Front Door", pos = Vector3.new(0, 3, 22) },
-			{ name = "Back Door", pos = Vector3.new(24.5, 3, -22) },
+local lateNight = withShared({
+	name = "Late Night",
+	geometry = Kit.concat(
+		shell(),
+		wallX("OfficeWall", -10, -30.5, -16, { { -23, -19 } }, WALL_IN),
+		wallZ("OfficeSide", -16, -20, -10, {}, WALL_IN),
+		{
+			box(
+				"OfficeFloor",
+				Vector3.new(-23, 0.08, -15),
+				Vector3.new(14, 0.12, 10),
+				Color3.fromRGB(150, 120, 110),
+				{ material = "Carpet" }
+			),
+			box("Shelf", Vector3.new(-8, 3, -2), Vector3.new(28, 6, 3), SHELF, { asset = "ShelfLong" }),
+			box("Shelf", Vector3.new(-8, 3, 8), Vector3.new(28, 6, 3), SHELF, { asset = "ShelfLong" }),
+			box(
+				"Fridge",
+				Vector3.new(-5, 4, -18.5),
+				Vector3.new(18, 8, 2),
+				Color3.fromRGB(210, 240, 255),
+				{ asset = "FridgeLong", material = "Glass", transparency = 0.2 }
+			),
+			box(
+				"Counter",
+				Vector3.new(17, 1.75, 11),
+				Vector3.new(14, 3.5, 3),
+				Color3.fromRGB(170, 110, 70),
+				{ asset = "Counter", material = "Wood" }
+			),
+			box(
+				"Register",
+				Vector3.new(20, 4.2, 11),
+				Vector3.new(2, 1.4, 1.6),
+				Color3.fromRGB(60, 60, 70),
+				{ asset = "Register" }
+			),
+			box(
+				"Crate",
+				Vector3.new(24, 2, -16),
+				Vector3.new(4, 4, 4),
+				WOOD,
+				{ asset = "Crate", material = "WoodPlanks" }
+			),
+			box(
+				"Crate",
+				Vector3.new(27.5, 1.5, -17.5),
+				Vector3.new(3, 3, 3),
+				WOOD,
+				{ asset = "Crate", material = "WoodPlanks" }
+			),
+			box(
+				"OfficeDesk",
+				Vector3.new(-22, 1.5, -18.2),
+				Vector3.new(5, 3, 2.5),
+				Color3.fromRGB(120, 85, 60),
+				{ asset = "Desk" }
+			),
+			box(
+				"SnoozeChair",
+				Vector3.new(4, 1, 17.5),
+				Vector3.new(2.5, 2, 2.5),
+				Color3.fromRGB(90, 70, 160),
+				{ asset = "Chair" }
+			),
+			box(
+				"NeonOpen",
+				Vector3.new(-14, 7, 19.4),
+				Vector3.new(6, 2, 0.2),
+				Color3.fromRGB(255, 60, 140),
+				{ material = "Neon", collide = false }
+			),
+		}
+	),
+	signs = {
+		SHARED.signs[1],
+		{
+			text = "OFFICE",
+			pos = Vector3.new(-21, 9.5, -9.4),
+			size = Vector3.new(5, 1.4, 0.2),
+			color = Color3.fromRGB(255, 255, 255),
 		},
 	},
-} :: any
+	lights = {
+		{ pos = Vector3.new(-8, 10, 3), range = 30, brightness = 0.9 },
+		{ pos = Vector3.new(18, 10, 8), range = 26, brightness = 1 },
+		{ pos = Vector3.new(-23, 9, -15), range = 16, brightness = 0.8 },
+		{ pos = Vector3.new(-12, 11.5, 30), range = 24, brightness = 1.5 },
+		{ pos = Vector3.new(14, 11.5, 30), range = 24, brightness = 1.5 },
+	},
 
-return Layout
+	objectives = {
+		{ id = "safe", kind = "Safe", pos = Vector3.new(-27.5, 1.75, -17.5) },
+	},
+
+	loot = {
+		{ pos = Vector3.new(20, 5.3, 11), tag = "register", boost = 1, always = true },
+		{ pos = Vector3.new(13, 4.1, 11), tag = "counter", boost = 1.4 },
+		{ pos = Vector3.new(-16, 3.2, -4), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-2, 3.2, 0.1), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-10, 3.2, 6.1), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(2, 3.2, 9.9), tag = "shelf", boost = 1.2 },
+		{ pos = Vector3.new(-18, 3.2, 9.9), tag = "shelf", boost = 1 },
+		{ pos = Vector3.new(-8, 3, -17.2), tag = "shelf", boost = 1.2 },
+		{ pos = Vector3.new(21, 1, -13), tag = "storage", boost = 1.5 },
+		{ pos = Vector3.new(-22, 3.5, -18.2), tag = "counter", boost = 1.5 },
+		{ pos = Vector3.new(-27.5, 4.2, -17.5), tag = "safe", boost = 2, locked = "safe" },
+	},
+	lootCount = { 8, 10 },
+
+	hide = {
+		{ kind = "Locker", pos = Vector3.new(-18, 3.5, -18), exit = Vector3.new(-21, 3, -14) },
+		{ kind = "Box", pos = Vector3.new(24, 1.75, -6), exit = Vector3.new(20.5, 3, -6) },
+		{ kind = "Plant", pos = Vector3.new(-9, 2.5, 17.5), exit = Vector3.new(-9, 3, 14.5) },
+		{ kind = "Box", pos = Vector3.new(2, 1.75, -10), exit = Vector3.new(5.5, 3, -10) },
+		{ kind = "Plant", pos = Vector3.new(27.5, 2.5, 17.5), exit = Vector3.new(24.5, 3, 17) },
+	},
+	hideCount = { 3, 4 },
+
+	donuts = { Vector3.new(23, 4.1, 12), Vector3.new(24, 4.3, -16), Vector3.new(-24, 3.4, -18.2) },
+	donutCount = { 1, 2 },
+
+	disguises = { { pos = Vector3.new(28.3, 3, -2) }, { pos = Vector3.new(-8, 3, -27) } },
+	disguiseCount = { 1, 1 },
+
+	routes = { lateRouteA, lateRouteB },
+})
+
+return {
+	Id = "CornerShop",
+	Variants = { classic, renovation, lateNight },
+}

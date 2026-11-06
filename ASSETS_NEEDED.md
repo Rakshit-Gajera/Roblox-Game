@@ -51,3 +51,19 @@ All art must be original or free to use, with no real brands or logos. Keep the 
 
 - Game icon (512×512) and thumbnails (1920×1080) — see HUMAN_TODO.md.
 - Rarity gem icons and gadget icons (M3).
+
+## Added in M2
+
+| Name (ReplicatedStorage.Assets) | Description | Placeholder size (studs) |
+|---|---|---|
+| Safe | Small safe with a dial on its **−X** side. A part named **Door** disappears when cracked | 3 × 3.5 × 3 |
+| Vault | Big walk-in-style vault front, dial on **−X**; part named **Door** opens | 5 × 5 × 4 |
+| DisplayCase | Jewelry case; a part named **Lid** (glass) disappears when picked | 4 × 3.5 × 2.6 (+ lid) |
+| Terminal | Security computer, screen facing **−Z** | 2 × 3 × 1.2 |
+| LockedDoor | Back door; the whole model disappears when unlocked | 5 × 10 × 0.8 |
+| DisguiseRack | Coat stand with janitor overalls | ~2 × 6 × 1 |
+| JewelCounter, Pedestal, Desk | Jewelry Store furniture | see layout |
+| ShelfLong, FridgeLong | Late Night variant's sideways shelves/fridge | 28 × 6 × 3 / 18 × 8 × 2 |
+| Scaffold, PaintCans | Renovation variant clutter | see layout |
+
+More sounds worth adding: a safe-dial **click** (LockpickTick), a **vault opening** (JailDoor is reused for now), a **dog bark** (GuardAlert is reused), a **pizza box** thump.
