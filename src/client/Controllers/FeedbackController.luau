@@ -535,6 +535,8 @@ local function onEvent(kind: string, data: any)
 				else "Your disguise wore off."
 			ui:Toast(text, Color3.fromRGB(255, 150, 80))
 		end
+	elseif kind == "LeftHeist" then
+		ui:Toast(data.name .. " left the heist.", Color3.fromRGB(200, 200, 210))
 	elseif kind == "Rescued" then
 		FeedbackController:Play("JailDoor")
 		ui:BigText(

@@ -27,6 +27,7 @@ local NAMES = {
 	"RequestPartyRespond", -- (leaderUserId: number, accept: boolean)
 	"RequestPartyLeave", -- ()
 	"RequestPing", -- (position: Vector3) — jailed or not, point something out to your crew
+	"RequestLeaveHeist", -- () — give up this heist and go back to the Hub
 
 	-- server → client
 	"HeistState", -- (state: Types.HeistStatePayload)

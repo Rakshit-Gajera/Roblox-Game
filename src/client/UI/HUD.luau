@@ -33,6 +33,7 @@ export type Actions = {
 	dropBag: () -> (),
 	throwDonut: () -> (),
 	useGadget: (number) -> (),
+	leaveHeist: () -> (),
 }
 
 local function bar(parent: Instance, pos: UDim2, size: UDim2, color: Color3): Frame
@@ -109,6 +110,32 @@ function HUD.new(gui: ScreenGui, actions: Actions)
 		Text = "0:00",
 		Parent = timer,
 	})
+
+	-- leave button (top left, under Roblox's menu buttons): tap twice to confirm
+	local leave = Theme.button({
+		Position = UDim2.fromOffset(12, 62),
+		Size = UDim2.fromOffset(130, 36),
+		Text = "🚪 Leave heist",
+		BackgroundColor3 = C.PanelLight,
+		Parent = root,
+	})
+	Theme.autoScale(leave)
+	local armedUntil = 0
+	leave.Activated:Connect(function()
+		if os.clock() < armedUntil then
+			armedUntil = 0
+			leave.Text = "🚪 Leave heist"
+			actions.leaveHeist()
+		else
+			armedUntil = os.clock() + 3
+			leave.Text = "Sure? Tap again"
+			task.delay(3, function()
+				if os.clock() >= armedUntil then
+					leave.Text = "🚪 Leave heist"
+				end
+			end)
+		end
+	end)
 
 	-- alarm banner
 	local alarm = Theme.panel({

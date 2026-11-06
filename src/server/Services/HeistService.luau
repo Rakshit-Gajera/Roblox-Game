@@ -1299,6 +1299,62 @@ local function requestStart(player: Player, delaySeconds: number, targetId: stri
 	end)
 end
 
+--- The player gives up this heist and goes back to the Hub.
+--- Solo: the heist ends now (loot already in the van still pays) and the recap shows.
+--- Co-op: they drop out (their bag is lost) and the crew carries on.
+function HeistService:LeaveHeist(player: Player)
+	local session = sessions[player]
+	local heist = session and session.heist
+	if not session or not heist or heist.ended then
+		return
+	end
+	local run = heist.runs[player]
+	if not run then
+		return
+	end
+	local others = 0
+	for p in heist.runs do
+		if p ~= player then
+			others += 1
+		end
+	end
+	if others == 0 then
+		run.failed = true
+		run.failReason = "You left the heist"
+		self:EndHeist(heist, false, "You left the heist")
+		return
+	end
+	services.ObjectiveService:CancelFor(player)
+	run.busy = false
+	run.inJailbreak = false
+	if run.hidden then
+		self:Unhide(heist, run, false)
+	end
+	self:RemoveDisguise(heist, run, "ended")
+	if (heist.modifier.effects :: any).playerScale then
+		applyScale(run, 1)
+	end
+	services.LootService:Confiscate(run)
+	heist.runs[player] = nil
+	services.GuardService:ForgetRun(heist, run)
+	session.heist = nil
+	local hrp = hrpOf(player)
+	if hrp then
+		hrp.Anchored = false
+	end
+	teleport(run, lobbyCf)
+	local hum = humanoidOf(player)
+	if hum then
+		hum.WalkSpeed = HeistConfig.Movement.WalkSpeed
+	end
+	Net.fire(player, "HeistEvent", "YouLeft", {})
+	self:Toast(player, "You left the heist. Your crew carries on!")
+	self:Event(heist, "LeftHeist", { name = player.DisplayName })
+	self:RefreshJailPrompt(heist)
+	self:CrewJailCheck(heist)
+	self:CheckEnd(heist)
+end
+
 --- A player used a van in the Hub.
 function HeistService:StartFromHub(player: Player, targetId: string)
 	local target = Targets.ById[targetId]
@@ -1511,6 +1567,10 @@ function HeistService:Start()
 		end
 		run.lastDonut = now
 		self:ThrowDonut(heist, run, dir)
+	end)
+
+	Net.on("RequestLeaveHeist", { rate = { 2, 0.5 } }, function(player)
+		self:LeaveHeist(player)
 	end)
 
 	Net.on("RequestPing", { rate = { 2, 1 } }, function(player, pos)

@@ -38,6 +38,7 @@
 **Several players in Studio:** Test tab → Clients and Servers → choose **2 Players** (or 4) → Start. Studio opens one window per player.
 
 - [ ] **Solo still works:** one player — everything from M1–M4 is unchanged.
+- [ ] **🚪 Leave heist** (top left, tap twice): solo ends the run (van loot still pays) and shows the recap; in co-op you drop out and the crew carries on.
 - [ ] **2 players:** invite from the crew panel → accept → the leader starts the Corner Shop at the van → both appear outside the shop. There should be more guards than solo.
 - [ ] One player gets caught → they wait in the cell → the other holds E at the gold lock → both are out, and the caught player has their bag back.
 - [ ] Throw a bag at your teammate → "NICE CATCH!".

@@ -190,6 +190,9 @@ function UIController:Start()
 		useGadget = function(slot)
 			controllers.GadgetController:Use(slot)
 		end,
+		leaveHeist = function()
+			Remotes.get("RequestLeaveHeist"):FireServer()
+		end,
 	})
 	shop = Shop.new(gui, function(name)
 		controllers.FeedbackController:Play(name)
@@ -286,6 +289,14 @@ function UIController:Start()
 				controllers.FeedbackController:Play("StarPop")
 				controllers.CameraController:Shake(0.3, 0.3)
 			end)
+		end
+	end)
+
+	-- left a co-op heist early: back in the Hub, hide the heist HUD
+	Remotes.get("HeistEvent").OnClientEvent:Connect(function(kind: string)
+		if kind == "YouLeft" then
+			state = nil
+			hud:SetVisible(false)
 		end
 	end)
 
