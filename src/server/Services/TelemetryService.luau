@@ -27,7 +27,7 @@ local FIELD_KEYS = {
 	Enum.AnalyticsCustomFieldKeys.CustomField03.Name,
 }
 
-local TelemetryService = {}
+local TelemetryService = {} :: any
 local doneSteps: { [Player]: { [string]: boolean } } = {}
 
 local function fields(values: { string }?): { [string]: string }?

@@ -32,6 +32,10 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D8 | **Lune test harness** builds a virtual `script`/`require` tree from `src/shared`, so shared modules use normal Roblox `require(script.Parent.X)` and still run in tests. | No need to write modules twice or use special require styles. |
 | D9 | **No roof on targets** (walls only, 12 studs high). | Keeps the default camera readable on phones and makes sneaking easy to see. |
 | D10 | **Days are keyed by UTC day number, weeks by ISO week** (`2026W45`). Weeks start Monday 00:00 UTC. | Matches §9 and §14.5. |
+| D12 | **Workspace.StreamingEnabled = false** (set in `default.project.json`). | Teleporting a player into a heist map that hasn't streamed in can drop them through the floor. Our maps are small, so streaming isn't needed yet. Revisit for the Hub/Museum, using `Player:RequestStreamAroundAsync` before teleports. |
+| D13 | **Daily modifier uses a shuffled cycle**, not an independent roll per day. | Guarantees no repeats on back-to-back days and that every modifier shows up once per cycle, without chained lookups. `weight` 0 removes a modifier from rotation. |
+| D14 | **Tutorial tuning:** Officer Snooze's suspicion rate is 0.5 (≈1.4 s from first glimpse to "!" at mid range; "?" after ≈0.4 s). Mythic weight is 0.05, and the back-room safe has a 2× rarity boost (~2% Mythic). | The first guard must be readable and forgiving, and Mythic has to feel rare. |
+| D15 | **Service modules are typed `any` at the table level** (`local X = {} :: any`); their function bodies are still strictly type-checked. | Luau's inference of `self` on large method tables produced false errors. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

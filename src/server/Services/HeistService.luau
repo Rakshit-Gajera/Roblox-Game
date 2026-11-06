@@ -1,0 +1,1037 @@
+--!strict
+--[[
+	HeistService — runs heists from start to recap (prompt §4.1).
+
+	One Heist = one copy of a target's map + its guards + the players in it (1–4).
+	Flow: StartHeist → Infiltrate → (Alarm) → everyone escaped / failed → EndHeist → recap.
+
+	It owns per-player "Run" state: bag, hiding, jail, donuts, stats. Other services ask
+	HeistService for runs and report events back (guard caught someone, alarm, loot secured).
+
+	TIME: all heist timers use the server's os.clock(). Nothing trusts the client's clock.
+	CASH: in M1 cash is kept per server session (and shown on the leaderboard). M3 saves it.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bag = require(Shared.Logic.Bag)
+local Grading = require(Shared.Logic.Grading)
+local Payout = require(Shared.Logic.Payout)
+local Scaling = require(Shared.Logic.Scaling)
+local SeededRandom = require(Shared.Util.SeededRandom)
+local TimeKeys = require(Shared.Util.TimeKeys)
+local Format = require(Shared.Util.Format)
+local Targets = require(Shared.Config.Targets)
+local HeistConfig = require(Shared.Config.Heist)
+local Economy = require(Shared.Config.Economy)
+local Types = require(Shared.Types)
+local Net = require(script.Parent.Parent.Net)
+
+local HeistService = {} :: any
+local services: any
+
+export type RunStats = {
+	timesCaught: number,
+	timesSpotted: number,
+	donutsThrown: number,
+	bagsThrown: number,
+	closeCalls: number,
+}
+
+export type Run = {
+	player: Player,
+	bag: Bag.Bag,
+	confiscated: { Bag.BagItem },
+	hidden: any?, -- LayoutBuilder.HideSpot
+	savedTransparency: { [Instance]: number },
+	jailed: boolean,
+	jailbreaksUsed: number,
+	failed: boolean,
+	failReason: string?,
+	escaped: boolean,
+	escapedAt: number?,
+	donuts: number,
+	sprinting: boolean,
+	lastThrow: number,
+	lastDonut: number,
+	lastPos: Vector3?,
+	lastPosAt: number,
+	teleportedAt: number,
+	stats: RunStats,
+}
+
+type Session = {
+	cash: number,
+	best: { [string]: number },
+	heist: any?,
+	heistsPlayed: number,
+	starting: boolean,
+	cashValue: IntValue?,
+}
+
+local heists: { [number]: any } = {}
+local sessions: { [Player]: Session } = {}
+local usedSlots: { [number]: boolean } = {}
+local nextHeistId = 0
+local lobbyCf = CFrame.new(0, 203, 0)
+local seedRng = Random.new()
+
+-- ── small helpers ───────────────────────────────────────────────────────
+
+local function hrpOf(player: Player): BasePart?
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return if hrp and hrp:IsA("BasePart") then hrp else nil
+end
+
+local function humanoidOf(player: Player): Humanoid?
+	local char = player.Character
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function allocateSlot(): number
+	local i = 1
+	while usedSlots[i] do
+		i += 1
+	end
+	usedSlots[i] = true
+	return i
+end
+
+local function newRun(player: Player): Run
+	return {
+		player = player,
+		bag = Bag.new(HeistConfig.Bag.BaseCapacity),
+		confiscated = {},
+		hidden = nil,
+		savedTransparency = {},
+		jailed = false,
+		jailbreaksUsed = 0,
+		failed = false,
+		failReason = nil,
+		escaped = false,
+		escapedAt = nil,
+		donuts = 0,
+		sprinting = false,
+		lastThrow = 0,
+		lastDonut = 0,
+		lastPos = nil,
+		lastPosAt = 0,
+		teleportedAt = 0,
+		stats = { timesCaught = 0, timesSpotted = 0, donutsThrown = 0, bagsThrown = 0, closeCalls = 0 },
+	}
+end
+
+local function teleport(run: Run, cf: CFrame)
+	local char = run.player.Character
+	if char then
+		run.teleportedAt = os.clock()
+		run.lastPos = nil
+		char:PivotTo(cf)
+	end
+end
+
+function HeistService:Reject(player: Player, what: string, reason: string)
+	Net.reject(player, what, reason)
+end
+
+function HeistService:Toast(player: Player, text: string, color: Color3?)
+	Net.fire(player, "Toast", text, color)
+end
+
+--- Send a juice/event message to everyone in the heist.
+function HeistService:Event(heist: any, kind: string, data: { [string]: any }?)
+	for player in heist.runs do
+		Net.fire(player, "HeistEvent", kind, data or {})
+	end
+end
+
+function HeistService:GetHeistOf(player: Player): any?
+	local s = sessions[player]
+	return s and s.heist
+end
+
+--- The run if this player can act right now (in the heist, not jailed/hidden/escaped/failed).
+function HeistService:GetActiveRun(heist: any, player: Player): Run?
+	if heist.ended then
+		return nil
+	end
+	local run = heist.runs[player]
+	if not run or run.jailed or run.escaped or run.failed or run.hidden then
+		return nil
+	end
+	return run
+end
+
+function HeistService:ApplySpeed(run: Run)
+	local hum = humanoidOf(run.player)
+	if not hum then
+		return
+	end
+	if run.hidden or run.escaped then
+		hum.WalkSpeed = 0
+		return
+	end
+	local base = if run.sprinting and not run.jailed
+		then HeistConfig.Movement.SprintSpeed
+		else HeistConfig.Movement.WalkSpeed
+	hum.WalkSpeed = base * Bag.speedMultiplier(run.bag, HeistConfig.Movement.MaxBagSlowdown)
+end
+
+-- ── hiding ──────────────────────────────────────────────────────────────
+
+local function setCharacterVisible(run: Run, visible: boolean)
+	local char = run.player.Character
+	if not char then
+		return
+	end
+	if visible then
+		for inst, t in run.savedTransparency do
+			if inst.Parent then
+				(inst :: any).Transparency = t
+			end
+		end
+		run.savedTransparency = {}
+	else
+		for _, d in char:GetDescendants() do
+			if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
+				run.savedTransparency[d] = (d :: any).Transparency;
+				(d :: any).Transparency = 1
+			end
+		end
+	end
+end
+
+function HeistService:CheckCloseCall(heist: any, run: Run)
+	if services.GuardService:TimeToCatch(heist, run) < HeistConfig.Catch.CloseCallSeconds then
+		run.stats.closeCalls += 1
+		self:Event(heist, "CloseCall", { player = run.player.UserId })
+	end
+end
+
+function HeistService:Hide(heist: any, run: Run, spot: any)
+	local hrp = hrpOf(run.player)
+	if not hrp then
+		return
+	end
+	if (hrp.Position - spot.inside.Position).Magnitude > 12 then
+		return self:Reject(run.player, "Hide", "too far")
+	end
+	self:CheckCloseCall(heist, run)
+	run.hidden = spot
+	spot.occupant = run.player
+	spot.prompt.ActionText = "Come out"
+	setCharacterVisible(run, false)
+	hrp.Anchored = true
+	teleport(run, spot.inside)
+	self:ApplySpeed(run)
+	services.GuardService:OnRunHidden(heist, run, spot.inside.Position)
+	self:Event(heist, "Hid", { player = run.player.UserId, kind = spot.kind, pos = spot.inside.Position })
+end
+
+function HeistService:Unhide(heist: any, run: Run, moveOut: boolean?)
+	local spot = run.hidden
+	if not spot then
+		return
+	end
+	run.hidden = nil
+	spot.occupant = nil
+	spot.prompt.ActionText = "Hide"
+	setCharacterVisible(run, true)
+	local hrp = hrpOf(run.player)
+	if hrp then
+		hrp.Anchored = false
+	end
+	if moveOut ~= false then
+		teleport(run, spot.exit)
+	end
+	self:ApplySpeed(run)
+	self:Event(heist, "Unhid", { player = run.player.UserId, pos = spot.exit.Position })
+end
+
+-- ── donuts ──────────────────────────────────────────────────────────────
+
+function HeistService:ThrowDonut(heist: any, run: Run, dir: Vector3)
+	local hrp = hrpOf(run.player)
+	if not hrp then
+		return
+	end
+	run.donuts -= 1
+	run.stats.donutsThrown += 1
+	local flatDir = Vector3.new(dir.X, 0, dir.Z)
+	flatDir = if flatDir.Magnitude > 0.05 then flatDir.Unit else hrp.CFrame.LookVector
+	local donut = Instance.new("Part")
+	donut.Name = "ThrownDonut"
+	donut.Shape = Enum.PartType.Cylinder
+	donut.Size = Vector3.new(0.5, 1.6, 1.6)
+	donut.Color = Color3.fromRGB(255, 130, 190)
+	donut.CFrame = CFrame.new(hrp.Position + Vector3.new(0, 2, 0) + flatDir * 2) * CFrame.Angles(0, 0, math.rad(90))
+	donut.CanCollide = true
+	donut.Parent = heist.built.fx
+	donut:SetNetworkOwner(nil)
+	donut.AssemblyLinearVelocity = flatDir * HeistConfig.Donut.ThrowSpeed
+		+ Vector3.new(0, HeistConfig.Donut.ThrowUpSpeed + math.clamp(dir.Y, -0.3, 0.8) * 15, 0)
+	self:Event(heist, "DonutThrown", { player = run.player.UserId })
+
+	task.spawn(function()
+		local started = os.clock()
+		task.wait(0.3)
+		while donut.Parent and os.clock() - started < 3 and donut.AssemblyLinearVelocity.Magnitude > 2 do
+			task.wait(0.1)
+		end
+		if not donut.Parent or heist.ended then
+			return
+		end
+		donut.Anchored = true
+		local lured = services.GuardService:OnDonutLanded(heist, donut)
+		self:Event(heist, "DonutLanded", { pos = donut.Position, lured = lured })
+		if not lured then
+			self:Toast(run.player, "No guard close enough to smell it...")
+		end
+	end)
+	task.delay(HeistConfig.Donut.Lifetime, function()
+		if donut.Parent then
+			donut:Destroy()
+		end
+	end)
+end
+
+-- ── alarm, jail, escape ─────────────────────────────────────────────────
+
+function HeistService:RaiseAlarm(heist: any, guard: any)
+	if heist.alarmRaised or heist.ended then
+		return
+	end
+	heist.alarmRaised = true
+	heist.phase = "Alarm"
+	heist.escapeDeadline = os.clock() + heist.target.escapeTime
+	self:Event(heist, "Alarm", { guard = guard.def.displayName, escapeTime = heist.target.escapeTime })
+end
+
+local function startJailbreak(self: any, heist: any, run: Run)
+	local player = run.player
+	services.ObjectiveService:StartChallenge(player, "Jailbreak", {
+		pins = HeistConfig.Jail.JailbreakPins,
+		timeLimit = HeistConfig.Jail.JailbreakTimeLimit,
+	}, function(ok: boolean, _reason: string)
+		if heist.ended or heist.runs[player] ~= run or not run.jailed then
+			return
+		end
+		if ok then
+			run.jailbreaksUsed += 1
+			run.jailed = false
+			local lost = 0
+			for _, it in run.confiscated do
+				lost += it.value
+			end
+			run.confiscated = {}
+			teleport(run, heist.built.jailExit)
+			self:ApplySpeed(run)
+			services.GuardService:ForgetRun(heist, run)
+			self:Event(heist, "JailbreakSuccess", { player = player.UserId, lost = lost })
+		else
+			run.failed = true
+			run.failReason = "Jailbreak failed"
+			self:Event(heist, "JailbreakFailed", { player = player.UserId })
+			self:CheckEnd(heist)
+		end
+	end)
+end
+
+function HeistService:OnCaught(heist: any, run: Run, guard: any)
+	if heist.ended or run.jailed or run.escaped or run.failed then
+		return
+	end
+	if run.hidden then
+		self:Unhide(heist, run, false)
+	end
+	run.stats.timesCaught += 1
+	run.sprinting = false
+	local items = services.LootService:Confiscate(run)
+	local lostValue = 0
+	for _, it in items do
+		table.insert(run.confiscated, it)
+		lostValue += it.value
+	end
+	run.jailed = true
+	teleport(run, heist.built.jailInside)
+	self:ApplySpeed(run)
+	services.GuardService:ForgetRun(heist, run)
+
+	local canBreakOut = run.jailbreaksUsed < HeistConfig.Jail.JailbreaksPerHeist
+	self:Event(heist, "Caught", {
+		player = run.player.UserId,
+		guard = guard.def.displayName,
+		lost = lostValue,
+		canBreakOut = canBreakOut,
+	})
+	if canBreakOut then
+		task.delay(1.6, function()
+			if not heist.ended and run.jailed then
+				startJailbreak(self, heist, run)
+			end
+		end)
+	else
+		run.failed = true
+		run.failReason = "Caught twice"
+		task.delay(1.5, function()
+			self:CheckEnd(heist)
+		end)
+	end
+end
+
+function HeistService:Escape(heist: any, run: Run)
+	local hrp = hrpOf(run.player)
+	if not hrp then
+		return
+	end
+	local vanPos = heist.built.vanZone.cframe.Position
+	if (hrp.Position - vanPos).Magnitude > 26 then
+		return self:Reject(run.player, "Escape", "too far from van")
+	end
+	self:CheckCloseCall(heist, run)
+	services.LootService:SecureRun(heist, run)
+	run.escaped = true
+	run.escapedAt = os.clock() - heist.startClock
+	self:ApplySpeed(run)
+	self:Event(heist, "Escaped", { player = run.player.UserId })
+	self:CheckEnd(heist)
+end
+
+--- End the heist once nobody is still playing.
+function HeistService:CheckEnd(heist: any)
+	if heist.ended then
+		return
+	end
+	local anyEscaped, anyPlaying = false, false
+	for _, run in heist.runs do
+		if run.escaped then
+			anyEscaped = true
+		elseif not run.failed then
+			anyPlaying = true
+		end
+	end
+	if not anyPlaying then
+		self:EndHeist(heist, anyEscaped, nil)
+	end
+end
+
+-- ── start / end ─────────────────────────────────────────────────────────
+
+local function nextUpLines(heist: any, grade: Grading.Grade, success: boolean, best: number?): { string }
+	local lines = {}
+	local t = heist.target
+	if not success then
+		table.insert(lines, 'Tip: hide in a locker or box when a guard yells "!"')
+	end
+	if not grade.ghost then
+		table.insert(lines, "★ Ghost — escape without setting off the alarm")
+	end
+	if not grade.speedy then
+		table.insert(lines, "★ Speedy — escape in under " .. TimeKeys.formatClock(t.parTime))
+	end
+	if not grade.greedy then
+		table.insert(lines, "★ Greedy — secure " .. Format.cash(heist.lootTarget) .. " of loot")
+	end
+	if grade.stars == 3 and best then
+		table.insert(lines, "Beat your best time: " .. TimeKeys.formatClock(best))
+	end
+	local gotSafe = false
+	for _, it in heist.secured do
+		if it.rarity ~= "Common" and it.rarity ~= "Rare" then
+			gotSafe = true
+		end
+	end
+	if not gotSafe then
+		table.insert(lines, "Rumour: something shiny sits on the back-room safe...")
+	end
+	table.insert(lines, "Coming soon: ranks, upgrades and gadgets to unlock!")
+	return lines
+end
+
+function HeistService:StartHeist(players: { Player }, targetId: string)
+	local target = Targets.ById[targetId]
+	assert(target and target.enabled, "Target not available: " .. targetId)
+
+	nextHeistId += 1
+	local id = nextHeistId
+	local slot = allocateSlot()
+	local origin = CFrame.new(slot * 1000, 0, 0)
+	local seed = SeededRandom.hash(os.time(), id, seedRng:NextInteger(1, 1e9))
+	local rng = SeededRandom.new(seed)
+
+	local layoutModule = Shared.Layouts:FindFirstChild(target.layout) :: ModuleScript
+	local layout = require(layoutModule) :: any
+	local variantIndex = rng:NextInteger(1, #layout.Variants)
+
+	local scaling = Scaling.forParty(#players, target.guards)
+	local built = services.LayoutBuilder:Build(target.layout, variantIndex, origin, id)
+
+	local heist = {
+		id = id,
+		slot = slot,
+		target = target,
+		seed = seed,
+		rng = rng,
+		scaling = scaling,
+		built = built,
+		phase = "Infiltrate" :: Types.HeistPhase,
+		startClock = os.clock(),
+		alarmRaised = false,
+		escapeDeadline = nil :: number?,
+		ended = false,
+		runs = {} :: { [Player]: Run },
+		partySize = #players,
+		secured = {} :: { Bag.BagItem },
+		securedValue = 0,
+		spawnedValue = 0,
+		lootTarget = 0,
+		guards = {},
+		worldBags = {},
+		lootItems = {},
+		acc = { think = 0, zone = 0, noise = 0, state = 0 },
+	}
+	heists[id] = heist
+	print(string.format("[Heist] #%d started: %s, %d player(s), slot %d", id, target.displayName, #players, slot))
+
+	services.LootService:SpawnLoot(heist)
+	services.GuardService:SpawnGuards(heist, scaling.guardTypes, scaling.visionMult)
+
+	-- wire up interactables
+	for _, spot in built.hideSpots do
+		spot.prompt.Triggered:Connect(function(player)
+			local run = heist.runs[player]
+			if not run or heist.ended or run.jailed or run.escaped or run.failed then
+				return
+			end
+			if run.hidden == spot then
+				self:Unhide(heist, run)
+			elseif run.hidden then
+				return
+			elseif spot.occupant then
+				self:Toast(player, "Someone's already in there!")
+			else
+				self:Hide(heist, run, spot)
+			end
+		end)
+	end
+	for _, pickup in built.donutPickups do
+		pickup.prompt.Triggered:Connect(function(player)
+			local run = self:GetActiveRun(heist, player)
+			if not run or not pickup.part.Parent then
+				return
+			end
+			if run.donuts >= HeistConfig.Donut.MaxCarried then
+				return self:Toast(player, "Your pockets are full of donuts!")
+			end
+			run.donuts += 1
+			pickup.part:Destroy()
+			self:Event(heist, "DonutPickedUp", { player = player.UserId, count = run.donuts })
+		end)
+	end
+	built.vanPrompt.Triggered:Connect(function(player)
+		local run = self:GetActiveRun(heist, player)
+		if run then
+			self:Escape(heist, run)
+		end
+	end)
+
+	for i, player in players do
+		local session = sessions[player]
+		if not session then
+			continue
+		end
+		session.starting = false
+		session.heist = heist
+		session.heistsPlayed += 1
+		local run = newRun(player)
+		heist.runs[player] = run
+		teleport(run, built.spawn * CFrame.new((i - 1) * 3, 0, 0))
+		self:ApplySpeed(run)
+		services.LootService:UpdateBagVisual(run)
+		services.TelemetryService:Funnel(player, "HeistStarted")
+	end
+
+	self:Event(heist, "HeistStarted", {
+		targetName = target.displayName,
+		blurb = target.blurb,
+		lootTarget = heist.lootTarget,
+		parTime = target.parTime,
+	})
+	return heist
+end
+
+function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
+	if heist.ended then
+		return
+	end
+	heist.ended = true
+	print(
+		string.format(
+			"[Heist] #%d ended — %s (%s)",
+			heist.id,
+			if success then "escaped" else "failed",
+			tostring(reason)
+		)
+	)
+	heist.phase = "Ended"
+	services.GuardService:FreezeAll(heist)
+
+	-- the heist's time is the latest escape (or now if it failed)
+	local elapsed = os.clock() - heist.startClock
+	if success then
+		local latest = 0
+		for _, run in heist.runs do
+			if run.escapedAt then
+				latest = math.max(latest, run.escapedAt)
+			end
+		end
+		elapsed = latest
+	end
+
+	local totals = { timesCaught = 0, timesSpotted = 0, donutsThrown = 0, bagsThrown = 0, closeCalls = 0 }
+	local failReason = reason
+	for _, run in heist.runs do
+		for k, v in run.stats do
+			(totals :: any)[k] += v
+		end
+		if run.failReason and not failReason then
+			failReason = run.failReason
+		end
+	end
+
+	local stats = {
+		escaped = success,
+		alarmRaised = heist.alarmRaised,
+		elapsed = elapsed,
+		parTime = heist.target.parTime,
+		securedValue = heist.securedValue,
+		lootTarget = heist.lootTarget,
+		timesCaught = totals.timesCaught,
+		closeCalls = totals.closeCalls,
+	}
+	local grade = Grading.grade(stats)
+	local funny = Grading.funnyStat({
+		escaped = stats.escaped,
+		alarmRaised = stats.alarmRaised,
+		elapsed = stats.elapsed,
+		parTime = stats.parTime,
+		securedValue = stats.securedValue,
+		lootTarget = stats.lootTarget,
+		timesCaught = stats.timesCaught,
+		closeCalls = stats.closeCalls,
+		timesSpotted = totals.timesSpotted,
+		donutsThrown = totals.donutsThrown,
+		bagsThrown = totals.bagsThrown,
+	})
+	local base = heist.securedValue * (if success then 1 else Economy.FailedHeistSecuredPayoutRatio)
+	local payout = Payout.compute({
+		baseLoot = base,
+		targetMultiplier = heist.target.cashMultiplier,
+		partySize = heist.partySize,
+		stars = grade.stars,
+	})
+	local share = math.floor(payout.total / math.max(heist.partySize, 1))
+
+	local items = {}
+	for _, it in heist.secured do
+		table.insert(items, { name = it.name, rarity = it.rarity, value = it.value })
+	end
+	table.sort(items, function(a, b)
+		return a.value > b.value
+	end)
+
+	for player, run in heist.runs do
+		local session = sessions[player]
+		services.ObjectiveService:CancelFor(player)
+		if run.hidden then
+			self:Unhide(heist, run, false)
+		end
+		local hrp = hrpOf(player)
+		if hrp then
+			hrp.Anchored = false
+		end
+		run.sprinting = false
+		if not session then
+			continue
+		end
+		session.heist = nil
+		session.cash += share
+		if session.cashValue then
+			session.cashValue.Value = session.cash
+		end
+
+		local prevBest = session.best[heist.target.id]
+		local isPB = success and (prevBest == nil or elapsed < prevBest)
+		if isPB then
+			session.best[heist.target.id] = elapsed
+		end
+
+		local recap: Types.RecapPayload = {
+			targetName = heist.target.displayName,
+			escaped = success,
+			failReason = if success then nil else (failReason or "Busted!"),
+			elapsed = elapsed,
+			parTime = heist.target.parTime,
+			stars = { ghost = grade.ghost, speedy = grade.speedy, greedy = grade.greedy },
+			starCount = grade.stars,
+			tags = grade.tags,
+			funnyStat = funny,
+			items = items,
+			securedValue = heist.securedValue,
+			lootTarget = heist.lootTarget,
+			payout = share,
+			payoutFactors = payout.factors,
+			sessionCash = session.cash,
+			personalBest = session.best[heist.target.id],
+			isPersonalBest = isPB,
+			nextUp = nextUpLines(heist, grade, success, session.best[heist.target.id]),
+		}
+
+		teleport(run, lobbyCf)
+		local hum = humanoidOf(player)
+		if hum then
+			hum.WalkSpeed = HeistConfig.Movement.WalkSpeed
+		end
+		Net.fire(player, "ShowRecap", recap)
+
+		services.TelemetryService:Custom(player, "HeistResult", grade.stars, {
+			heist.target.id,
+			if success then "escaped" else (failReason or "failed"),
+			"party" .. heist.partySize,
+		})
+		if share > 0 then
+			services.TelemetryService:Economy(
+				player,
+				"Source",
+				share,
+				session.cash,
+				"Gameplay",
+				"Heist_" .. heist.target.id
+			)
+		end
+		if success then
+			services.TelemetryService:Funnel(player, "Escaped")
+		end
+	end
+
+	heists[heist.id] = nil
+	task.delay(1, function()
+		heist.built.model:Destroy()
+		usedSlots[heist.slot] = nil
+	end)
+end
+
+-- ── per-frame work ──────────────────────────────────────────────────────
+
+local function noiseTick(self: any, heist: any, _dt: number)
+	local now = os.clock()
+	for _, run: Run in heist.runs do
+		if run.hidden or run.jailed or run.escaped or run.failed then
+			run.lastPos = nil
+			continue
+		end
+		local hrp = hrpOf(run.player)
+		if not hrp then
+			continue
+		end
+		local vel = hrp.AssemblyLinearVelocity
+		local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+		local moving = speed > 3
+		local radius = 0
+		if moving then
+			radius = if run.sprinting then HeistConfig.Noise.SprintRadius else HeistConfig.Noise.WalkRadius
+			if Bag.fill(run.bag) >= HeistConfig.Noise.HeavyBagRatio then
+				radius += HeistConfig.Noise.HeavyBagExtraRadius
+			end
+		end
+		if radius > 0 then
+			services.GuardService:OnNoise(heist, hrp.Position, radius)
+			self:Event(heist, "Noise", { pos = hrp.Position, radius = radius, player = run.player.UserId })
+		end
+
+		-- Anti-cheat: log impossible movement speed (we only log in M1; no punishment).
+		local pos = hrp.Position
+		if run.lastPos and now - run.teleportedAt > 1 then
+			local moved = Vector3.new(pos.X - run.lastPos.X, 0, pos.Z - run.lastPos.Z).Magnitude
+			local maxAllowed = (HeistConfig.Movement.SprintSpeed * HeistConfig.AntiCheat.MaxSpeedTolerance + 4)
+				* (now - run.lastPosAt)
+			if moved > maxAllowed and moved > 8 then
+				Net.reject(
+					run.player,
+					"Movement",
+					string.format("moved %.1f studs in %.2fs", moved, now - run.lastPosAt)
+				)
+			end
+		end
+		run.lastPos = pos
+		run.lastPosAt = now
+	end
+end
+
+local function pushState(heist: any)
+	local now = os.clock()
+	for player, run: Run in heist.runs do
+		local payload: Types.HeistStatePayload = {
+			heistId = heist.id,
+			targetName = heist.target.displayName,
+			phase = heist.phase,
+			elapsed = now - heist.startClock,
+			parTime = heist.target.parTime,
+			escapeRemaining = if heist.escapeDeadline then math.max(0, heist.escapeDeadline - now) else nil,
+			securedValue = heist.securedValue,
+			lootTarget = heist.lootTarget,
+			bagValue = run.bag.value,
+			bagWeight = run.bag.weight,
+			bagCapacity = run.bag.capacity,
+			donuts = run.donuts,
+			jailed = run.jailed,
+			hidden = run.hidden ~= nil,
+			modifierName = nil,
+		}
+		Net.fire(player, "HeistState", payload)
+	end
+end
+
+function HeistService:Step(dt: number)
+	for _, heist in heists do
+		if heist.ended then
+			continue
+		end
+		local acc = heist.acc
+		acc.think += dt
+		acc.zone += dt
+		acc.noise += dt
+		acc.state += dt
+
+		if acc.think >= services.GuardService.THINK_DT then
+			acc.think = 0
+			services.GuardService:Step(heist)
+		end
+		if heist.ended then
+			continue
+		end
+		if acc.zone >= 0.2 then
+			acc.zone = 0
+			services.LootService:ZoneTick(heist)
+		end
+		if acc.noise >= HeistConfig.Noise.TickInterval then
+			noiseTick(self, heist, acc.noise)
+			acc.noise = 0
+		end
+		if acc.state >= 0.5 then
+			acc.state = 0
+			pushState(heist)
+		end
+		if heist.escapeDeadline and os.clock() >= heist.escapeDeadline then
+			local anyEscaped = false
+			for _, run in heist.runs do
+				if run.escaped then
+					anyEscaped = true
+				elseif not run.failed then
+					run.failed = true
+					run.failReason = "The cops showed up!"
+				end
+			end
+			self:EndHeist(heist, anyEscaped, "The cops showed up!")
+		end
+	end
+end
+
+-- ── players ─────────────────────────────────────────────────────────────
+
+local function placeCharacter(player: Player)
+	local session = sessions[player]
+	local heist = session and session.heist
+	local run = heist and heist.runs[player]
+	if heist and run then
+		if run.hidden then
+			-- respawned while hidden: free the spot without moving
+			local spot = run.hidden
+			spot.occupant = nil
+			spot.prompt.ActionText = "Hide"
+			run.hidden = nil
+			run.savedTransparency = {}
+		end
+		if run.jailed then
+			teleport(run, heist.built.jailInside)
+		else
+			teleport(run, heist.built.spawn)
+		end
+		run.sprinting = false
+		HeistService:ApplySpeed(run)
+		services.LootService:UpdateBagVisual(run)
+	else
+		local char = player.Character
+		if char then
+			char:PivotTo(lobbyCf)
+		end
+	end
+end
+
+local function requestStart(player: Player, delaySeconds: number)
+	local session = sessions[player]
+	if not session or session.heist or session.starting then
+		return
+	end
+	session.starting = true
+	task.delay(delaySeconds, function()
+		if sessions[player] == session and not session.heist and player.Parent then
+			local ok, err = pcall(function()
+				HeistService:StartHeist({ player }, "CornerShop")
+			end)
+			if not ok then
+				session.starting = false
+				warn("[HeistService] failed to start heist:", err)
+			end
+		end
+	end)
+end
+
+local function onPlayerAdded(player: Player)
+	-- PlayerAdded and the "players already here" loop can both fire for the same player at startup
+	if sessions[player] then
+		return
+	end
+	local session: Session =
+		{ cash = Economy.StartingCash, best = {}, heist = nil, heistsPlayed = 0, starting = false, cashValue = nil }
+	sessions[player] = session
+
+	local leaderstats = Instance.new("Folder")
+	leaderstats.Name = "leaderstats"
+	local cash = Instance.new("IntValue")
+	cash.Name = "Cash"
+	cash.Value = session.cash
+	cash.Parent = leaderstats
+	leaderstats.Parent = player
+	session.cashValue = cash
+
+	player.CharacterAdded:Connect(function(char)
+		char:WaitForChild("HumanoidRootPart", 10)
+		task.defer(placeCharacter, player)
+	end)
+	if player.Character then
+		task.defer(placeCharacter, player)
+	end
+
+	-- Until the Hub exists (M4): drop new players straight into a heist (FTUE: < 30 s).
+	requestStart(player, HeistConfig.AutoStartDelay)
+end
+
+local function onPlayerRemoving(player: Player)
+	local session = sessions[player]
+	sessions[player] = nil
+	local heist = session and session.heist
+	if heist and not heist.ended then
+		local run = heist.runs[player]
+		if run and run.hidden then
+			run.hidden.occupant = nil
+			run.hidden.prompt.ActionText = "Hide"
+		end
+		heist.runs[player] = nil
+		services.GuardService:ForgetRun(heist, run)
+		if next(heist.runs) == nil then
+			heist.ended = true
+			heists[heist.id] = nil
+			heist.built.model:Destroy()
+			usedSlots[heist.slot] = nil
+		else
+			HeistService:CheckEnd(heist)
+		end
+	end
+end
+
+-- ── remotes ─────────────────────────────────────────────────────────────
+
+local function activeRunFor(player: Player): (any?, Run?)
+	local heist = HeistService:GetHeistOf(player)
+	if not heist then
+		return nil, nil
+	end
+	return heist, HeistService:GetActiveRun(heist, player)
+end
+
+function HeistService:Init(s)
+	services = s
+end
+
+function HeistService:Start()
+	Net.init()
+	lobbyCf = services.LayoutBuilder:BuildLobby()
+
+	Net.on("RequestSprint", { rate = { 12, 6 } }, function(player, isSprinting)
+		if typeof(isSprinting) ~= "boolean" then
+			return Net.reject(player, "RequestSprint", "not a boolean")
+		end
+		local heist = self:GetHeistOf(player)
+		local run = heist and heist.runs[player]
+		if run then
+			run.sprinting = isSprinting
+			self:ApplySpeed(run)
+		end
+	end)
+
+	Net.on("RequestThrowBag", { rate = { 4, 2 } }, function(player, direction)
+		local dir = Net.unitVector(direction)
+		if not dir then
+			return Net.reject(player, "RequestThrowBag", "bad direction")
+		end
+		local heist, run = activeRunFor(player)
+		if not heist or not run then
+			return
+		end
+		local now = os.clock()
+		if now - run.lastThrow < HeistConfig.Bag.ThrowCooldown then
+			return Net.reject(player, "RequestThrowBag", "cooldown")
+		end
+		run.lastThrow = now
+		services.LootService:ReleaseBag(heist, run, dir)
+	end)
+
+	Net.on("RequestDropBag", { rate = { 4, 2 } }, function(player)
+		local heist, run = activeRunFor(player)
+		if heist and run then
+			services.LootService:ReleaseBag(heist, run, nil)
+		end
+	end)
+
+	Net.on("RequestThrowDonut", { rate = { 4, 2 } }, function(player, direction)
+		local dir = Net.unitVector(direction)
+		if not dir then
+			return Net.reject(player, "RequestThrowDonut", "bad direction")
+		end
+		local heist, run = activeRunFor(player)
+		if not heist or not run then
+			return
+		end
+		if run.donuts <= 0 then
+			return self:Toast(player, "No donuts! Find one in the shop.")
+		end
+		local now = os.clock()
+		if now - run.lastDonut < 1 then
+			return Net.reject(player, "RequestThrowDonut", "cooldown")
+		end
+		run.lastDonut = now
+		self:ThrowDonut(heist, run, dir)
+	end)
+
+	Net.on("RequestPlayAgain", { rate = { 3, 0.5 } }, function(player)
+		print("[Heist] play again requested by", player.Name)
+		requestStart(player, 0.4)
+	end)
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, p in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, p)
+	end
+
+	RunService.Heartbeat:Connect(function(dt)
+		self:Step(dt)
+	end)
+end
+
+return HeistService

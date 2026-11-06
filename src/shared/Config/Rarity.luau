@@ -54,7 +54,7 @@ local Rarity: { [string]: RarityDef } = {
 		displayName = "Mythic",
 		color = Color3.fromRGB(255, 70, 140),
 		glow = true,
-		weight = 0.2,
+		weight = 0.05,
 		announce = true,
 	},
 }

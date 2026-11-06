@@ -13,7 +13,7 @@
 	This is our whole "UI library" (see DESIGN_NOTES D1).
 ]]
 
-local function Create(className: string, props: { [string]: any }?, children: { Instance }?): any
+local function Create(className: string, props: { [string]: any }?, children: { any }?): any
 	local inst = Instance.new(className)
 	local parent = nil
 	if props then

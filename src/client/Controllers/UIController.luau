@@ -1,0 +1,268 @@
+--!strict
+--[[
+	UIController — owns the screen: HUD, recap, toasts, big pop-up text and hints.
+	It only *shows* server state (HeistState, ShowRecap, Toast); it never decides anything.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Create = require(Shared.Util.Create)
+local Remotes = require(Shared.Remotes)
+local Types = require(Shared.Types)
+
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Theme = require(UI.Theme)
+local HUD = require(UI.HUD)
+local Recap = require(UI.Recap)
+
+local UIController = {} :: any
+local controllers: any
+
+local player = Players.LocalPlayer
+local state: Types.HeistStatePayload? = nil
+local stateReceivedAt = 0
+local hud: any
+local recap: any
+local bigLabel: TextLabel
+local bigSub: TextLabel
+local toastList: Frame
+local bigToken = 0
+local hintOverride: string? = nil
+local hintOverrideUntil = 0
+
+function UIController:Init(c)
+	controllers = c
+end
+
+-- Text outlines (UIStroke) don't fade with TextTransparency, so fade them too.
+local function fadeStroke(label: TextLabel, info: TweenInfo?, transparency: number)
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	if not stroke then
+		return
+	end
+	if info then
+		TweenService:Create(stroke, info, { Transparency = transparency }):Play()
+	else
+		stroke.Transparency = transparency
+	end
+end
+
+--- Huge centred text that pops in and fades: "CLOSE CALL!", "BUSTED!", "LEGENDARY!"
+function UIController:BigText(text: string, color: Color3?, sub: string?, duration: number?)
+	bigToken += 1
+	local token = bigToken
+	bigLabel.Text = text
+	bigLabel.TextColor3 = color or Theme.Colors.Gold
+	bigLabel.TextTransparency = 0
+	fadeStroke(bigLabel, nil, 0.35)
+	bigSub.Text = sub or ""
+	bigSub.TextTransparency = 0
+	fadeStroke(bigSub, nil, 0.35)
+	Theme.pop(bigLabel, 0.8)
+	task.delay(duration or 1.4, function()
+		if token ~= bigToken then
+			return
+		end
+		local info = TweenInfo.new(0.4)
+		TweenService:Create(bigLabel, info, { TextTransparency = 1 }):Play()
+		fadeStroke(bigLabel, info, 1)
+		TweenService:Create(bigSub, info, { TextTransparency = 1 }):Play()
+		fadeStroke(bigSub, info, 1)
+	end)
+end
+
+function UIController:Toast(text: string, color: Color3?)
+	local label = Theme.label({
+		Size = UDim2.new(1, 0, 0, 30),
+		TextColor3 = color or Theme.Colors.Text,
+		Text = text,
+		Parent = toastList,
+	})
+	Theme.pop(label, 0.2)
+	task.delay(2.8, function()
+		TweenService:Create(label, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+		fadeStroke(label, TweenInfo.new(0.4), 1)
+		task.wait(0.45)
+		label:Destroy()
+	end)
+	-- keep at most 4 toasts on screen
+	local labels = {}
+	for _, child in toastList:GetChildren() do
+		if child:IsA("TextLabel") then
+			table.insert(labels, child)
+		end
+	end
+	if #labels > 4 then
+		labels[1]:Destroy()
+	end
+end
+
+--- Show a hint for a while instead of the automatic one.
+function UIController:Hint(text: string, seconds: number)
+	hintOverride = text
+	hintOverrideUntil = os.clock() + seconds
+end
+
+function UIController:PopSecured()
+	if hud then
+		hud:PopSecured()
+	end
+end
+
+function UIController:GetState(): Types.HeistStatePayload?
+	return state
+end
+
+function UIController:IsInHeist(): boolean
+	return state ~= nil and state.phase ~= "Ended"
+end
+
+local function autoHint(s: Types.HeistStatePayload): string
+	if s.jailed then
+		return "Busted! Pick the lock to break out."
+	elseif s.hidden then
+		return "Hidden! Guards can't see you. Press E to come out."
+	elseif s.phase == "Alarm" then
+		return "RUN! Get to the van before the cops arrive!"
+	elseif s.bagValue > 0 then
+		return "Walk into the van to stash your loot — or throw your bag at it!"
+	elseif s.securedValue > 0 then
+		return "Grab more loot, or press E at the van to ESCAPE."
+	end
+	return "Sneak in and grab the loot! Stay out of the guard's light."
+end
+
+function UIController:Start()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	end)
+
+	local gui = Create("ScreenGui", {
+		Name = "LootLegendsUI",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+
+	local input = function()
+		return controllers.InputController
+	end
+	hud = HUD.new(gui, {
+		setSprint = function(on)
+			input():SetSprint(on)
+		end,
+		isSprinting = function()
+			return input():IsSprinting()
+		end,
+		throwBag = function()
+			input():ThrowBag()
+		end,
+		dropBag = function()
+			input():DropBag()
+		end,
+		throwDonut = function()
+			input():ThrowDonut()
+		end,
+	})
+
+	recap = Recap.new(gui, function()
+		Remotes.get("RequestPlayAgain"):FireServer()
+		self:BigText("NEXT JOB...", Theme.Colors.Gold, "Get ready!", 1.2)
+	end, function(name)
+		controllers.FeedbackController:Play(name)
+	end)
+
+	-- big centre text
+	local bigHolder = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.36),
+		Size = UDim2.fromOffset(700, 140),
+		BackgroundTransparency = 1,
+		ZIndex = 30,
+		Parent = gui,
+	})
+	Theme.autoScale(bigHolder)
+	bigLabel = Theme.label({ Size = UDim2.new(1, 0, 0, 96), TextTransparency = 1, ZIndex = 30, Parent = bigHolder })
+	bigSub = Theme.label({
+		Position = UDim2.fromOffset(0, 98),
+		Size = UDim2.new(1, 0, 0, 34),
+		TextTransparency = 1,
+		ZIndex = 30,
+		Parent = bigHolder,
+	})
+
+	-- toasts
+	local toastHolder = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -86),
+		Size = UDim2.fromOffset(620, 140),
+		BackgroundTransparency = 1,
+		ZIndex = 25,
+		Parent = gui,
+	})
+	Theme.autoScale(toastHolder)
+	toastList = Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = toastHolder }, {
+		Create("UIListLayout", {
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 2),
+		}),
+	})
+
+	Remotes.get("HeistState").OnClientEvent:Connect(function(s: Types.HeistStatePayload)
+		state = s
+		stateReceivedAt = os.clock()
+		if not recap:IsOpen() then
+			hud:SetVisible(true)
+		end
+	end)
+
+	Remotes.get("ShowRecap").OnClientEvent:Connect(function(r: Types.RecapPayload)
+		state = nil
+		hud:SetVisible(false)
+		recap:Show(r)
+	end)
+
+	Remotes.get("Toast").OnClientEvent:Connect(function(text: string, color: Color3?)
+		self:Toast(text, color)
+	end)
+
+	-- Enter / gamepad A on the recap = play again
+	UserInputService.InputBegan:Connect(function(io, processed)
+		if processed or not recap:IsOpen() then
+			return
+		end
+		if io.KeyCode == Enum.KeyCode.Return or io.KeyCode == Enum.KeyCode.ButtonA then
+			recap:Hide()
+			Remotes.get("RequestPlayAgain"):FireServer()
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		local s = state
+		if not s then
+			return
+		end
+		-- elapsed ticks smoothly between server updates (display only)
+		local elapsed = s.elapsed + (os.clock() - stateReceivedAt)
+		local shown: Types.HeistStatePayload = table.clone(s)
+		if s.escapeRemaining then
+			shown.escapeRemaining = math.max(0, s.escapeRemaining - (os.clock() - stateReceivedAt))
+		end
+		hud:Update(shown, elapsed)
+		if hintOverride and os.clock() < hintOverrideUntil then
+			hud:SetHint(hintOverride)
+		else
+			hud:SetHint(autoHint(s))
+		end
+	end)
+end
+
+return UIController

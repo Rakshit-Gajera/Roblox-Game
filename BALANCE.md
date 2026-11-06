@@ -26,7 +26,9 @@ Loot spots and typical values. A spot rolls a rarity first (weights below × the
 
 - Bag capacity: 10 weight units. A full bag moves 35% slower.
 - Greedy star: secure 60% of the loot value that spawned.
-- Typical solo run: roughly 250–450 cash before star bonus; 3 stars ×1.45.
+- 9 loot spots; a typical spawn totals ~$500–800 (safe and storage spots carry most of the upside). Greedy = 60% of that, so it usually takes 2 van trips or a throw.
+- Back-room safe: rarity boost 2 → about 70% Epic, 27% Legendary, 2% Mythic.
+- Typical solo payout: ~$300–600 before stars; 3 stars ×1.45.
 
 ## Ranks
 
