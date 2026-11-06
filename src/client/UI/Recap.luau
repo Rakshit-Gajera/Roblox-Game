@@ -23,11 +23,19 @@ local C = Theme.Colors
 local Recap = {}
 Recap.__index = Recap
 
-function Recap.new(gui: ScreenGui, onPlayAgain: (string?) -> (), playSound: (string) -> ())
+function Recap.new(
+	gui: ScreenGui,
+	onPlayAgain: (string?) -> (),
+	playSound: (string) -> (),
+	onShop: () -> (),
+	getProfile: () -> any
+)
 	local self = setmetatable({}, Recap) :: any
 	self.gui = gui
 	self.onPlayAgain = onPlayAgain
 	self.playSound = playSound
+	self.onShop = onShop
+	self.getProfile = getProfile
 	self.token = 0
 	self.overlay = Create("Frame", {
 		Name = "Recap",
@@ -224,7 +232,72 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 		BackgroundTransparency = 1,
 		Parent = card,
 	})
-	NextUp.build(right, r.nextUp)
+	-- progress: rank, XP bar (animated), mastery
+	local progress = r.progress
+	local nextHolder = right
+	if progress then
+		local box = Theme.panel({ Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = C.PanelLight, Parent = right })
+		Theme.label({
+			Position = UDim2.fromOffset(10, 6),
+			Size = UDim2.new(1, -20, 0, 24),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = string.format("Rank %d · %s", progress.rank, progress.rankName),
+			Parent = box,
+		})
+		local xpText = "+" .. progress.xpGained .. " XP"
+		if progress.restBonus > 0 then
+			xpText ..= string.format(" (rested +%d%%)", math.floor(progress.restBonus * 100 + 0.5))
+		end
+		Theme.label({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 8),
+			Size = UDim2.fromOffset(170, 20),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextColor3 = Color3.fromRGB(140, 200, 255),
+			Text = xpText,
+			Parent = box,
+		})
+		local barBack = Create("Frame", {
+			Position = UDim2.fromOffset(10, 36),
+			Size = UDim2.new(1, -20, 0, 14),
+			BackgroundColor3 = Color3.fromRGB(15, 14, 25),
+			BorderSizePixel = 0,
+			Parent = box,
+		}, { Theme.corner(7) })
+		local fill = Create("Frame", {
+			Size = UDim2.fromScale(0, 1),
+			BackgroundColor3 = Color3.fromRGB(110, 180, 255),
+			BorderSizePixel = 0,
+			Parent = barBack,
+		}, { Theme.corner(7) })
+		local ratio = if progress.xpToNext > 0 then progress.xp / progress.xpToNext else 1
+		TweenService:Create(fill, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.6), {
+			Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1),
+		}):Play()
+		local m = progress.mastery
+		local masteryText = if m.tierName then m.tierName .. " mastery" else "No mastery yet"
+		if m.nextTierName and m.nextAt then
+			masteryText ..= string.format(" · %d/%d ★ to %s", m.stars, m.nextAt, m.nextTierName)
+		end
+		if m.tierUp then
+			masteryText = "NEW! " .. masteryText
+		end
+		Theme.label({
+			Position = UDim2.fromOffset(10, 58),
+			Size = UDim2.new(1, -20, 0, 22),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = if m.tierUp then C.Gold else C.TextDim,
+			Text = masteryText,
+			Parent = box,
+		})
+		nextHolder = Create("Frame", {
+			Position = UDim2.fromOffset(0, 100),
+			Size = UDim2.new(1, 0, 1, -100),
+			BackgroundTransparency = 1,
+			Parent = right,
+		})
+	end
+	NextUp.build(nextHolder, r.nextUp)
 
 	-- bottom: payout + play again
 	local payoutLabel = Theme.label({
@@ -266,7 +339,20 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 	end)
 	self.playAgainButton = again
 
-	-- switch target: one small button per other unlocked target (rank gating arrives in M3)
+	local shopButton = Theme.button({
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -284, 1, -16),
+		Size = UDim2.fromOffset(120, 62),
+		Text = "SHOP",
+		BackgroundColor3 = C.Accent,
+		Parent = card,
+	})
+	shopButton.Activated:Connect(function()
+		self.playSound("UiClick")
+		self.onShop()
+	end)
+
+	-- switch target: one button per other target; locked ones show the rank they need
 	local switchRow = Create("Frame", {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -24, 1, -84),
@@ -280,15 +366,25 @@ function Recap.Show(self: any, r: Types.RecapPayload)
 			Padding = UDim.new(0, 6),
 		}),
 	})
+	local profile = self.getProfile()
+	local rank = if r.progress then r.progress.rank elseif profile then profile.rank else 1
 	for _, t in Targets.List do
 		if t.enabled and t.id ~= r.targetId then
+			local locked = rank < t.requiredRank
 			local b = Theme.button({
-				Size = UDim2.fromOffset(160, 34),
-				Text = "Try: " .. t.displayName,
-				BackgroundColor3 = C.PanelLight,
+				Size = UDim2.fromOffset(170, 34),
+				Text = if locked
+					then string.format("🔒 %s (rank %d)", t.displayName, t.requiredRank)
+					else "Try: " .. t.displayName,
+				BackgroundColor3 = if locked then C.Off else C.PanelLight,
+				AutoButtonColor = not locked,
 				Parent = switchRow,
 			})
 			b.Activated:Connect(function()
+				if locked then
+					self.playSound("LockpickMiss")
+					return
+				end
 				self.playSound("UiClick")
 				self:Hide()
 				self.onPlayAgain(t.id)

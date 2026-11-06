@@ -84,6 +84,12 @@ Run one test file by name:
 lune run tests/run lockpick
 ```
 
+Print a simulated new player's progression (pacing check, see BALANCE.md):
+
+```bash
+lune run scripts/sim_progression
+```
+
 Run **everything** — tests, strict type checking, lint and formatting:
 
 ```bash
@@ -134,7 +140,15 @@ Open `src/shared/Config/Sounds.luau` and paste an asset ID (e.g. `"rbxassetid://
 
 ---
 
-## 6. Analytics (after you publish)
+## 6. Saving player progress
+
+Progress (cash, rank, upgrades, gadgets, mastery) saves to a Roblox **DataStore** automatically: every minute, when a player leaves, and when a server shuts down. It is *session-locked*, so a player who hops servers quickly can never have their save overwritten by the old server.
+
+In Studio, saving only works after you **publish the place once** and turn on **Home → Game Settings → Security → Enable Studio Access to API Services**. Without that, the game still runs but shows "Saving is off this session", and progress resets when you stop.
+
+To wipe your own test save, change `STORE_NAME` in `src/server/Services/DataService.luau` (e.g. to `"PlayerData_dev2"`) while testing. Change it back before launch.
+
+## 7. Analytics (after you publish)
 
 The game reports an onboarding funnel, economy events and heist results through Roblox **AnalyticsService**. Once the game is published and has players:
 
@@ -144,6 +158,6 @@ The game reports an onboarding funnel, economy events and heist results through 
 
 Data appears with a delay of up to a day, and only for published games (not Studio play tests).
 
-## 7. LiveOps without republishing
+## 8. LiveOps without republishing
 
 Events, daily modifier overrides and codes are scheduled in `src/shared/Config/LiveOps.luau` and `Codes.luau` (times in UTC). From M8 on, the server will also read a DataStore key `LiveOpsOverrides` at startup, so you can change events from a tiny admin script without publishing. Instructions will be added here in M8.

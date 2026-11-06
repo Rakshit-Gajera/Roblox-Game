@@ -110,6 +110,15 @@ for _, file in files do
 				table.insert(tests, { name = name, fn = fn })
 			end,
 		}, { __index = getfenv() })
+		-- requireTest("PacingSim") loads a helper module from tests/ with the same globals
+		local testModules = {}
+		env.requireTest = function(name: string)
+			if testModules[name] == nil then
+				local p = "tests/" .. name .. ".luau"
+				testModules[name] = luau.load(fs.readFile(p), { debugName = p, environment = env })()
+			end
+			return testModules[name]
+		end
 
 		local path = "tests/" .. file
 		local ok, err = pcall(function()

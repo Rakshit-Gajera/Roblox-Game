@@ -19,6 +19,7 @@ local Format = require(Shared.Util.Format)
 local TimeKeys = require(Shared.Util.TimeKeys)
 local Types = require(Shared.Types)
 local Theme = require(script.Parent.Theme)
+local Gadgets = require(Shared.Config.Gadgets)
 
 local C = Theme.Colors
 
@@ -31,6 +32,7 @@ export type Actions = {
 	throwBag: () -> (),
 	dropBag: () -> (),
 	throwDonut: () -> (),
+	useGadget: (number) -> (),
 }
 
 local function bar(parent: Instance, pos: UDim2, size: UDim2, color: Color3): Frame
@@ -235,10 +237,29 @@ function HUD.new(gui: ScreenGui, actions: Actions)
 		Theme.label({
 			Size = UDim2.fromScale(1, 1),
 			TextColor3 = C.TextDim,
-			Text = "E Interact   ·   Shift Sprint (noisy!)   ·   Q Throw bag   ·   G Drop bag   ·   F Throw donut",
+			Text = "E Interact   ·   Shift Sprint (noisy!)   ·   Q Throw bag   ·   G Drop bag   ·   F Donut   ·   1-4 Gadgets",
 			Parent = keys,
 		})
 	end
+
+	-- gadget bar (bottom centre, above the hint): one button per loadout slot
+	local gadgetBar = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -82),
+		Size = UDim2.fromOffset(4 * 92, 64),
+		BackgroundTransparency = 1,
+		Parent = root,
+	}, {
+		Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 10),
+		}),
+	})
+	Theme.autoScale(gadgetBar)
+	self.gadgetBar = gadgetBar
+	self.gadgetButtons = {}
+	self.gadgetKey = ""
 
 	-- big touch buttons (bottom right, above the jump button)
 	if UserInputService.TouchEnabled then
@@ -344,6 +365,58 @@ function HUD.Update(self: any, s: Types.HeistStatePayload, elapsed: number)
 		elseif fill >= 0.6 then "Heavy! Slower and noisier"
 		else ""
 	self.donutLabel.Text = if s.donuts > 0 then "🍩 x" .. s.donuts else ""
+
+	-- gadget bar: rebuild only when the loadout changes, then update the counts
+	local gadgets: { { id: string, charges: number } } = s.gadgets or {}
+	local ids = {}
+	for _, g in gadgets do
+		table.insert(ids, g.id)
+	end
+	local key = table.concat(ids, ",")
+	if key ~= self.gadgetKey then
+		self.gadgetKey = key
+		for _, b in self.gadgetButtons do
+			b:Destroy()
+		end
+		self.gadgetButtons = {}
+		for i, g in gadgets do
+			local def = Gadgets.ById[g.id]
+			local b = Theme.button({
+				LayoutOrder = i,
+				Size = UDim2.fromOffset(82, 60),
+				Text = "",
+				BackgroundColor3 = C.Panel,
+				Parent = self.gadgetBar,
+			})
+			Theme.label({ Size = UDim2.fromScale(1, 0.62), Text = if def then def.icon else "?", Parent = b })
+			Theme.label({
+				Name = "Count",
+				Position = UDim2.fromScale(0, 0.6),
+				Size = UDim2.fromScale(1, 0.4),
+				Text = "",
+				Parent = b,
+			})
+			Theme.label({
+				Position = UDim2.fromOffset(-2, -4),
+				Size = UDim2.fromOffset(18, 18),
+				Text = tostring(i),
+				TextColor3 = C.TextDim,
+				Parent = b,
+			})
+			b.Activated:Connect(function()
+				self.actions.useGadget(i)
+			end)
+			self.gadgetButtons[i] = b
+		end
+	end
+	for i, g in gadgets do
+		local b = self.gadgetButtons[i]
+		if b then
+			local count = b:FindFirstChild("Count") :: TextLabel
+			count.Text = "x" .. g.charges
+			b.BackgroundColor3 = if g.charges > 0 then C.Panel else C.Off
+		end
+	end
 
 	if self.sprintButton then
 		self.sprintButton.BackgroundColor3 = if self.actions.isSprinting() then C.Accent else C.PanelLight

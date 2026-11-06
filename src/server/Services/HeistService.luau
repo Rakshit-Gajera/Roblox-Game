@@ -30,6 +30,7 @@ local Economy = require(Shared.Config.Economy)
 local Modifiers = require(Shared.Config.Modifiers)
 local DailyRoll = require(Shared.Logic.DailyRoll)
 local Placement = require(Shared.Logic.Placement)
+local Progression = require(Shared.Logic.Progression)
 local Types = require(Shared.Types)
 local Net = require(script.Parent.Parent.Net)
 
@@ -66,15 +67,17 @@ export type Run = {
 	stats: RunStats,
 	busy: boolean, -- playing an objective mini-game (stands still)
 	disguisedUntil: number?,
+	speedMult: number, -- Quick Feet upgrade
+	noiseMult: number, -- Soft Shoes upgrade
+	assist: number, -- Steady Hands upgrade (0..1)
+	gadgets: { { id: string, charges: number } },
+	gadgetCooldown: { [string]: number },
 }
 
 type Session = {
-	cash: number,
-	best: { [string]: number },
 	heist: any?,
 	heistsPlayed: number,
 	starting: boolean,
-	cashValue: IntValue?,
 	lastTarget: string,
 }
 
@@ -108,9 +111,15 @@ local function allocateSlot(): number
 end
 
 local function newRun(player: Player): Run
+	local stats = services.ProgressionService:Stats(player)
 	return {
 		player = player,
-		bag = Bag.new(HeistConfig.Bag.BaseCapacity),
+		bag = Bag.new(HeistConfig.Bag.BaseCapacity + stats.bagCapacityBonus),
+		speedMult = stats.speedMult,
+		noiseMult = stats.noiseMult,
+		assist = stats.assist,
+		gadgets = {},
+		gadgetCooldown = {},
 		confiscated = {},
 		hidden = nil,
 		savedTransparency = {},
@@ -186,7 +195,7 @@ function HeistService:ApplySpeed(run: Run)
 	local base = if run.sprinting and not run.jailed
 		then HeistConfig.Movement.SprintSpeed
 		else HeistConfig.Movement.WalkSpeed
-	hum.WalkSpeed = base * Bag.speedMultiplier(run.bag, HeistConfig.Movement.MaxBagSlowdown)
+	hum.WalkSpeed = base * run.speedMult * Bag.speedMultiplier(run.bag, HeistConfig.Movement.MaxBagSlowdown)
 end
 
 -- ── hiding ──────────────────────────────────────────────────────────────
@@ -413,32 +422,37 @@ end
 
 local function startJailbreak(self: any, heist: any, run: Run)
 	local player = run.player
-	services.ObjectiveService:StartChallenge(player, "Jailbreak", {
-		pins = HeistConfig.Jail.JailbreakPins,
-		timeLimit = HeistConfig.Jail.JailbreakTimeLimit,
-	}, function(ok: boolean, _reason: string)
-		if heist.ended or heist.runs[player] ~= run or not run.jailed then
-			return
-		end
-		if ok then
-			run.jailbreaksUsed += 1
-			run.jailed = false
-			local lost = 0
-			for _, it in run.confiscated do
-				lost += it.value
+	services.ObjectiveService:StartChallenge(
+		player,
+		"Jailbreak",
+		Progression.assistOptions("Jailbreak", {
+			pins = HeistConfig.Jail.JailbreakPins,
+			timeLimit = HeistConfig.Jail.JailbreakTimeLimit,
+		}, run.assist),
+		function(ok: boolean, _reason: string)
+			if heist.ended or heist.runs[player] ~= run or not run.jailed then
+				return
 			end
-			run.confiscated = {}
-			teleport(run, heist.built.jailExit)
-			self:ApplySpeed(run)
-			services.GuardService:ForgetRun(heist, run)
-			self:Event(heist, "JailbreakSuccess", { player = player.UserId, lost = lost })
-		else
-			run.failed = true
-			run.failReason = "Jailbreak failed"
-			self:Event(heist, "JailbreakFailed", { player = player.UserId })
-			self:CheckEnd(heist)
+			if ok then
+				run.jailbreaksUsed += 1
+				run.jailed = false
+				local lost = 0
+				for _, it in run.confiscated do
+					lost += it.value
+				end
+				run.confiscated = {}
+				teleport(run, heist.built.jailExit)
+				self:ApplySpeed(run)
+				services.GuardService:ForgetRun(heist, run)
+				self:Event(heist, "JailbreakSuccess", { player = player.UserId, lost = lost })
+			else
+				run.failed = true
+				run.failReason = "Jailbreak failed"
+				self:Event(heist, "JailbreakFailed", { player = player.UserId })
+				self:CheckEnd(heist)
+			end
 		end
-	end)
+	)
 end
 
 function HeistService:OnCaught(heist: any, run: Run, guard: any)
@@ -553,7 +567,6 @@ local function nextUpLines(heist: any, grade: Grading.Grade, success: boolean, b
 	if not gotSafe then
 		table.insert(lines, "Rumour: the shiniest loot hides behind locks — crack the safe or the cases!")
 	end
-	table.insert(lines, "Coming soon: ranks, upgrades and gadgets to unlock!")
 	return lines
 end
 
@@ -706,6 +719,7 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		session.lastTarget = target.id
 		local run = newRun(player)
 		heist.runs[player] = run
+		services.GadgetService:SetupRun(run, services.ProgressionService:Loadout(player))
 		teleport(run, built.spawn * CFrame.new((i - 1) * 3, 0, 0))
 		if effects.playerScale then
 			applyScale(run, effects.playerScale)
@@ -798,14 +812,23 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 	if effects.speedyBonus and grade.speedy then
 		modifierMult *= 1 + effects.speedyBonus
 	end
-	local payout = Payout.compute({
-		baseLoot = base,
-		targetMultiplier = heist.target.cashMultiplier,
-		modifierMultiplier = modifierMult,
-		partySize = heist.partySize,
-		stars = grade.stars,
-	})
-	local share = math.floor(payout.total / math.max(heist.partySize, 1))
+	-- each player's payout: shared factors + their own Infamy and target Mastery bonus
+	local function payoutFor(player: Player)
+		local result = Payout.compute({
+			baseLoot = base,
+			targetMultiplier = heist.target.cashMultiplier,
+			modifierMultiplier = modifierMult,
+			partySize = heist.partySize,
+			stars = grade.stars,
+			infamy = services.ProgressionService:Infamy(player),
+		})
+		local mastery = services.ProgressionService:MasteryBonus(player, heist.target.id)
+		if mastery > 0 then
+			result.total = math.floor(result.total * (1 + mastery) + 0.5)
+			table.insert(result.factors, { label = "Mastery", mult = 1 + mastery })
+		end
+		return result
+	end
 
 	local items = {}
 	for _, it in heist.secured do
@@ -835,15 +858,29 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			continue
 		end
 		session.heist = nil
-		session.cash += share
-		if session.cashValue then
-			session.cashValue.Value = session.cash
-		end
+		local payout = payoutFor(player)
+		local share = math.floor(payout.total / math.max(heist.partySize, 1))
+		local totalCash = services.EconomyService:AddCash(player, share, "Gameplay", "Heist_" .. heist.target.id)
 
-		local prevBest = session.best[heist.target.id]
+		local profile = services.DataService:Get(player)
+		local mastery = profile and profile.mastery[heist.target.id]
+		local prevBest = if mastery then mastery.bestTime else nil
 		local isPB = success and (prevBest == nil or elapsed < prevBest)
-		if isPB then
-			session.best[heist.target.id] = elapsed
+		local progress = services.ProgressionService:AwardHeist(player, {
+			targetId = heist.target.id,
+			escaped = success,
+			stars = grade.stars,
+			starFlags = { ghost = grade.ghost, speedy = grade.speedy, greedy = grade.greedy },
+			cash = share,
+			elapsed = elapsed,
+			timesCaught = run.stats.timesCaught,
+			closeCalls = run.stats.closeCalls,
+			lootSecured = heist.securedValue,
+		})
+		local best = if progress then progress.bestTime else nil
+		local nextUp = nextUpLines(heist, grade, success, best)
+		for i, line in services.ProgressionService:NextUpLines(player, heist.target.id) do
+			table.insert(nextUp, i, line) -- progression goals first
 		end
 
 		local recap: Types.RecapPayload = {
@@ -862,10 +899,11 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			lootTarget = heist.lootTarget,
 			payout = share,
 			payoutFactors = payout.factors,
-			sessionCash = session.cash,
-			personalBest = session.best[heist.target.id],
+			sessionCash = totalCash,
+			personalBest = best,
 			isPersonalBest = isPB,
-			nextUp = nextUpLines(heist, grade, success, session.best[heist.target.id]),
+			nextUp = nextUp,
+			progress = progress,
 		}
 
 		teleport(run, lobbyCf)
@@ -880,16 +918,6 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			if success then "escaped" else (failReason or "failed"),
 			"party" .. heist.partySize,
 		})
-		if share > 0 then
-			services.TelemetryService:Economy(
-				player,
-				"Source",
-				share,
-				session.cash,
-				"Gameplay",
-				"Heist_" .. heist.target.id
-			)
-		end
 		if success then
 			services.TelemetryService:Funnel(player, "Escaped")
 		end
@@ -924,6 +952,7 @@ local function noiseTick(self: any, heist: any, _dt: number)
 			if Bag.fill(run.bag) >= HeistConfig.Noise.HeavyBagRatio then
 				radius += HeistConfig.Noise.HeavyBagExtraRadius
 			end
+			radius *= run.noiseMult
 		end
 		-- disguises: running blows your cover; they also wear off
 		if run.disguisedUntil then
@@ -982,6 +1011,7 @@ local function pushState(heist: any)
 				else nil,
 			disguise = if run.disguisedUntil then math.max(0, run.disguisedUntil - now) else nil,
 			busy = run.busy,
+			gadgets = services.GadgetService:Describe(run),
 		}
 		Net.fire(player, "HeistState", payload)
 	end
@@ -1084,6 +1114,15 @@ local function requestStart(player: Player, delaySeconds: number, targetId: stri
 	session.starting = true
 	local chosen = targetId or session.lastTarget
 	task.delay(delaySeconds, function()
+		-- wait (briefly) for saved data so upgrades and loadout apply from the first heist
+		local waitStart = os.clock()
+		while not services.DataService:IsLoaded(player) and os.clock() - waitStart < 15 and player.Parent do
+			task.wait(0.2)
+		end
+		local target = Targets.ById[chosen]
+		if not target or not target.enabled or services.ProgressionService:GetRank(player) < target.requiredRank then
+			chosen = "CornerShop"
+		end
 		if sessions[player] == session and not session.heist and player.Parent then
 			local ok, err = pcall(function()
 				HeistService:StartHeist({ player }, chosen)
@@ -1102,24 +1141,12 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	local session: Session = {
-		cash = Economy.StartingCash,
-		best = {},
 		heist = nil,
 		heistsPlayed = 0,
 		starting = false,
-		cashValue = nil,
 		lastTarget = "CornerShop",
 	}
 	sessions[player] = session
-
-	local leaderstats = Instance.new("Folder")
-	leaderstats.Name = "leaderstats"
-	local cash = Instance.new("IntValue")
-	cash.Name = "Cash"
-	cash.Value = session.cash
-	cash.Parent = leaderstats
-	leaderstats.Parent = player
-	session.cashValue = cash
 
 	player.CharacterAdded:Connect(function(char)
 		char:WaitForChild("HumanoidRootPart", 10)
@@ -1235,6 +1262,9 @@ function HeistService:Start()
 		local target = if typeof(targetId) == "string" then Targets.ById[targetId] else nil
 		if targetId ~= nil and (not target or not target.enabled) then
 			return Net.reject(player, "RequestPlayAgain", "bad target")
+		end
+		if target and services.ProgressionService:GetRank(player) < target.requiredRank then
+			return self:Toast(player, string.format("%s unlocks at rank %d.", target.displayName, target.requiredRank))
 		end
 		print("[Heist] play again requested by", player.Name, target and target.id or "(same target)")
 		requestStart(player, 0.4, target and target.id)

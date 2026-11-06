@@ -20,6 +20,7 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local Theme = require(UI.Theme)
 local HUD = require(UI.HUD)
 local Recap = require(UI.Recap)
+local Shop = require(UI.Shop)
 
 local UIController = {} :: any
 local controllers: any
@@ -29,6 +30,8 @@ local state: Types.HeistStatePayload? = nil
 local stateReceivedAt = 0
 local hud: any
 local recap: any
+local shop: any
+local profile: any = nil
 local bigLabel: TextLabel
 local bigSub: TextLabel
 local toastList: Frame
@@ -119,6 +122,16 @@ function UIController:GetState(): Types.HeistStatePayload?
 	return state
 end
 
+function UIController:GetProfile(): any
+	return profile
+end
+
+function UIController:OpenShop()
+	if shop and not self:IsInHeist() then
+		shop:Open()
+	end
+end
+
 function UIController:IsInHeist(): boolean
 	return state ~= nil and state.phase ~= "Ended"
 end
@@ -174,13 +187,23 @@ function UIController:Start()
 		throwDonut = function()
 			input():ThrowDonut()
 		end,
+		useGadget = function(slot)
+			controllers.GadgetController:Use(slot)
+		end,
 	})
+	shop = Shop.new(gui, function(name)
+		controllers.FeedbackController:Play(name)
+	end)
 
 	recap = Recap.new(gui, function(targetId: string?)
 		Remotes.get("RequestPlayAgain"):FireServer(targetId)
 		self:BigText("NEXT JOB...", Theme.Colors.Gold, "Get ready!", 1.2)
 	end, function(name)
 		controllers.FeedbackController:Play(name)
+	end, function()
+		shop:Open()
+	end, function()
+		return profile
 	end)
 
 	-- big centre text
@@ -228,10 +251,30 @@ function UIController:Start()
 		end
 	end)
 
+	Remotes.get("ProfileSync").OnClientEvent:Connect(function(p: any)
+		profile = p
+		shop:SetProfile(p)
+	end)
+
 	Remotes.get("ShowRecap").OnClientEvent:Connect(function(r: Types.RecapPayload)
 		state = nil
 		hud:SetVisible(false)
 		recap:Show(r)
+		-- celebrate rank-ups a moment after the card appears
+		local progress = r.progress
+		if progress and #progress.rankUps > 0 then
+			local last = progress.rankUps[#progress.rankUps]
+			task.delay(1.2, function()
+				self:BigText(
+					"RANK UP!",
+					Theme.Colors.Gold,
+					last.name .. (if #last.unlocks > 0 then " — " .. table.concat(last.unlocks, ", ") else ""),
+					3
+				)
+				controllers.FeedbackController:Play("StarPop")
+				controllers.CameraController:Shake(0.3, 0.3)
+			end)
+		end
 	end)
 
 	Remotes.get("Toast").OnClientEvent:Connect(function(text: string, color: Color3?)
@@ -243,9 +286,17 @@ function UIController:Start()
 		if processed or not recap:IsOpen() then
 			return
 		end
+		if shop:IsOpen() then
+			if io.KeyCode == Enum.KeyCode.B or io.KeyCode == Enum.KeyCode.ButtonB then
+				shop:Close()
+			end
+			return
+		end
 		if io.KeyCode == Enum.KeyCode.Return or io.KeyCode == Enum.KeyCode.ButtonA then
 			recap:Hide()
 			Remotes.get("RequestPlayAgain"):FireServer()
+		elseif io.KeyCode == Enum.KeyCode.B or io.KeyCode == Enum.KeyCode.ButtonY then
+			shop:Open()
 		end
 	end)
 

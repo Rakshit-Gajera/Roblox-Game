@@ -136,6 +136,36 @@ local function noiseRing(pos: Vector3, radius: number, color: Color3, heightAbov
 	Debris:AddItem(ring, 0.8)
 end
 
+-- A puffy smoke cloud: a few grey balls that swell, then fade away.
+local function smokeCloud(pos: Vector3, radius: number, duration: number)
+	for i = 1, 9 do
+		local a = i / 9 * math.pi * 2
+		local offset = if i == 9 then Vector3.zero else Vector3.new(math.cos(a), 0, math.sin(a)) * radius * 0.5
+		local puff = Create("Part", {
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Shape = Enum.PartType.Ball,
+			Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(200, 200, 210),
+			Transparency = 0.25,
+			Size = Vector3.new(2, 2, 2),
+			CFrame = CFrame.new(pos + offset + Vector3.new(0, 1.5 + (i % 3), 0)),
+			Parent = fxFolder,
+		})
+		local grow = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(puff, grow, { Size = Vector3.one * radius * 1.1 }):Play()
+		TweenService
+			:Create(puff, TweenInfo.new(1, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration - 1), {
+				Transparency = 1,
+			})
+			:Play()
+		Debris:AddItem(puff, duration + 0.2)
+	end
+end
+
 -- ── vision cones ────────────────────────────────────────────────────────
 
 local CONE_RAYS = 7 -- rays → CONE_RAYS-1 triangles → 2 wedges each
@@ -490,6 +520,17 @@ local function onEvent(kind: string, data: any)
 				else "Your disguise wore off."
 			ui:Toast(text, Color3.fromRGB(255, 150, 80))
 		end
+	elseif kind == "Squeak" then
+		noiseRing(data.pos, data.radius, Color3.fromRGB(255, 230, 60), 0.7)
+		floatText(data.pos, "SQUEAK!", Color3.fromRGB(255, 230, 60))
+	elseif kind == "SmokeBomb" then
+		smokeCloud(data.pos, data.radius, data.duration)
+		FeedbackController:Play("BagThrow")
+		if isMe then
+			ui:Toast("Smoke! Nobody can see you inside the cloud.", Color3.fromRGB(200, 200, 220))
+		end
+	elseif kind == "GadgetUsed" then
+		FeedbackController:Play("GadgetThrow")
 	elseif kind == "DogBark" then
 		FeedbackController:Play("GuardAlert")
 	end

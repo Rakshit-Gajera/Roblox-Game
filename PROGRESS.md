@@ -6,8 +6,36 @@
 |---|---|
 | M0 — Setup | ✅ Done |
 | M1 — The fun core (Corner Shop, solo) | ✅ Done (playtested: "everything works", Jailbreak raised to 15 s) |
-| M2 — Variety | ✅ Done — ⏸ **waiting for your playtest notes** |
-| M3 — Progression and saving | Next |
+| M2 — Variety | ✅ Done (playtested: "all good") |
+| M3 — Progression and saving | ✅ Done |
+| M4 — Hub and first-time experience | Next |
+
+## M3 — What's new
+
+- **Your progress saves.** Cash, XP, rank, upgrades, gadgets, loadout, mastery and lifetime stats are stored in a DataStore with *session locking*: two servers can never overwrite each other. It saves every 60 s, when you leave, and when the server shuts down; failed calls are retried. Old saves are upgraded automatically (versioned migrations).
+- **30 ranks** from Rookie I to Legend III. XP comes from finishing heists, stars and cash. Rank-ups pop a big "RANK UP!" and show what unlocked. Cash and Rank appear on the player list.
+- **Shop** (the SHOP button on the recap, or **B**):
+  - Upgrades: **Quick Feet** (speed), **Bigger Bag** (+2 space), **Soft Shoes** (quieter running), **Steady Hands** (easier mini-games).
+  - Gadgets: **🍩 Donut** (free at rank 2), **🐔 Rubber Chicken** (rank 3), **💨 Smoke Bomb** (rank 5).
+  - Loadout: 2 slots, a 3rd at rank 6.
+- **Gadget bar** in the HUD. Keys **1–4** (or tap) use your loadout. The chicken squeaks and lures guards; smoke makes you invisible inside the cloud.
+- **Target Mastery:** stars earned on a target count towards Bronze, Silver, Gold and Platinum. Each tier adds a small cash bonus on that target (titles show on nametags in M7).
+- **Rank-locked targets:** the Jewelry Store needs rank 4, and the recap shows 🔒 until then.
+- **Next Up panel** now shows XP to the next rank and its unlock, the next upgrade you can afford (or how much more you need), mastery progress, your rest bonus, and missing stars.
+- **Rest bonus:** time away gives +5% XP per hour (up to +50%) for your next 3 heists. Never a penalty.
+- **Pacing simulation:** `lune run scripts/sim_progression` prints a new player's timeline. A test guarantees something new about every 10 minutes in the first hour; BALANCE.md has the tables. The simulation caught two problems, which are now fixed: rank 2 took 4 heists, and Jewelry Store cash flooded the economy.
+
+## M3 — Try it now
+
+To test **saving** in Studio, first do the two steps in HUMAN_TODO.md (publish once, then enable *Studio Access to API Services*). Without them the game still works, but progress resets and you'll see a "Saving is off" toast.
+
+- [ ] Finish your first heist: you should hit **rank 2**, get the free **Donut** gadget, and be able to afford **Quick Feet I**.
+- [ ] Open the **SHOP** from the recap (or press B). Buy an upgrade and check the cash goes down.
+- [ ] In the next heist, check the gadget bar shows 🍩, and that a bigger bag / faster legs feel different.
+- [ ] Reach rank 3 → buy the **Rubber Chicken** → equip it in Loadout → throw it with **2** and watch guards wander over.
+- [ ] Leave and rejoin: cash, rank and upgrades are still there.
+- [ ] The Jewelry Store shows 🔒 until rank 4.
+- [ ] Rejoin after a while: the Next Up panel shows "Rested: +X% XP".
 
 ## M2 — What's new
 
@@ -69,10 +97,10 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 - **Slippery Floors** makes the floors look icy, but Roblox characters may barely slide. If it doesn't feel slippery we'll make it a stronger effect.
 - **Tiny Thieves** uses `Model:ScaleTo`, which works on standard avatars. Some custom bundles may look odd.
 - The Golden Loot announcement only reaches the current server; cross-server announcements are M7.
-- Ranks don't exist yet, so both targets are unlocked (the Jewelry Store needs rank 4 from M3).
 - No planning/blueprint screen yet (the prompt calls it optional). It's in UPDATE_PLAN.md.
-- Cash still resets when you leave. Saving is M3, next.
+- After about an hour every M3 upgrade is bought and cash piles up; more things to spend on arrive with the hideout (M6) and cosmetics (M7).
+- Specialties (unlocked at rank 5) arrive with co-op in M5.
 
 ## Next steps
 
-- After your notes: tune M2, then **M3 — Progression and saving**: DataService, cash/XP/ranks, upgrade shop, the first 3 gadgets and loadout, target mastery, the full Next Up panel, rest bonus.
+- **M4 — Hub and first-time experience:** a Hub plaza with target vans, an update board, a guided first session, and the onboarding funnel in analytics.

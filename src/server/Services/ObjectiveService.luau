@@ -26,6 +26,7 @@ local Lockpick = require(Shared.Minigames.Lockpick)
 local Hack = require(Shared.Minigames.Hack)
 local SafeCrack = require(Shared.Minigames.SafeCrack)
 local HeistConfig = require(Shared.Config.Heist)
+local Progression = require(Shared.Logic.Progression)
 local Net = require(script.Parent.Parent.Net)
 
 local ObjectiveService = {} :: any
@@ -136,7 +137,9 @@ function ObjectiveService:TryObjective(heist: any, player: Player, obj: any)
 	obj.prompt.Enabled = false
 	run.busy = true
 	services.HeistService:ApplySpeed(run)
-	self:StartChallenge(player, cfg.minigame, cfg.options, function(ok: boolean, reason: string)
+	-- the Steady Hands upgrade makes mini-games easier (more time, bigger sweet spots)
+	local options = Progression.assistOptions(cfg.minigame, cfg.options, run.assist or 0)
+	self:StartChallenge(player, cfg.minigame, options, function(ok: boolean, reason: string)
 		obj.busyBy = nil
 		run.busy = false
 		if heist.ended then

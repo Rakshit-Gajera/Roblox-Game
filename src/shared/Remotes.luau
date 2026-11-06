@@ -18,6 +18,10 @@ local NAMES = {
 	"RequestThrowDonut", -- (direction: Vector3)
 	"SubmitMinigame", -- (challengeId: number, answer: table | false to give up)
 	"RequestPlayAgain", -- (targetId: string?)
+	"RequestBuyUpgrade", -- (upgradeId: string)
+	"RequestBuyGadget", -- (gadgetId: string)
+	"RequestSetLoadout", -- ({gadgetId})
+	"RequestUseGadget", -- (slot: number, direction: Vector3)
 
 	-- server → client
 	"HeistState", -- (state: Types.HeistStatePayload)
@@ -25,6 +29,7 @@ local NAMES = {
 	"ShowRecap", -- (recap: Types.RecapPayload)
 	"StartMinigame", -- (challengeId: number, kind: "Jailbreak"|"Lockpick"|"Hack"|"SafeCrack", seed: number, options: table)
 	"Toast", -- (text: string, color: Color3?)
+	"ProfileSync", -- (profile: table) — your saved progress: cash, rank, XP, upgrades, gadgets...
 }
 
 local Remotes = {}

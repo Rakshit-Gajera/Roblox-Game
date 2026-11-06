@@ -17,6 +17,9 @@ return {
 	BagLand = { id = "", volume = 0.6 },
 	CashSecured = { id = "", volume = 0.8 },
 	DonutThrow = { id = "", volume = 0.6 },
+	GadgetThrow = { id = "", volume = 0.6 },
+	ChickenSqueak = { id = "", volume = 0.7 },
+	SmokePoof = { id = "", volume = 0.7 },
 	HideIn = { id = "", volume = 0.6 },
 	HideOut = { id = "", volume = 0.6 },
 

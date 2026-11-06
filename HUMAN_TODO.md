@@ -11,7 +11,7 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 - [ ] **Playtest M2** (PROGRESS.md → Try it now): play 5+ runs, try the Jewelry Store from the recap.
 - [ ] (Optional) Pick sounds from the Creator Store and paste IDs into `src/shared/Config/Sounds.luau` (see ASSETS_NEEDED.md). The game works without them, but sounds add a lot of fun.
 
-## Before M3 (saving)
+## Now — to test saving (M3)
 
 - [ ] Publish the place to Roblox once (File → Publish to Roblox). Saving only works in published games.
 - [ ] In Studio: **Home → Game Settings → Security → Enable Studio Access to API Services** → On. This lets play tests use DataStores.

@@ -46,8 +46,9 @@ local UNLOCKS: { [number]: { string } } = {
 local MaxRank = 30
 
 local function xpFor(rank: number): number
-	-- 120, 150, 180, ... smooth growth; rounded to tens for readability
-	local raw = 120 * (1.16 ^ (rank - 1))
+	-- quick first ranks (rank 2 after the first good heist), then a steady climb:
+	-- 60, 110, 170, 230, 290 … ~720 at rank 10 … ~16,800 at rank 29. Rounded to tens.
+	local raw = 60 * (1.22 ^ (rank - 1)) + 40 * (rank - 1)
 	return math.floor(raw / 10 + 0.5) * 10
 end
 

@@ -510,6 +510,10 @@ function GuardService:CanSee(g: Guard, run: any): (boolean, number)
 	local eye = g.root.Position + Vector3.new(0, g.eyeHeight, 0)
 	local targetPos = hrp.Position
 	local dist = (targetPos - g.root.Position).Magnitude
+	-- Smoke Bomb: nobody inside a cloud can be seen, not even up close
+	if services.GadgetService:InSmoke(g.heist, targetPos) then
+		return false, dist
+	end
 	if dist <= FEEL_RADIUS then
 		return true, dist
 	end

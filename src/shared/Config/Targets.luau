@@ -49,7 +49,7 @@ local List: { TargetDef } = {
 		parTime = 210,
 		escapeTime = 55,
 		lootTargetRatio = 0.6,
-		cashMultiplier = 1.6,
+		cashMultiplier = 1.25,
 		guards = { "SergeantSharp", "DonutDave" },
 		blurb = "Cameras, glass cases, and a guard with a very bright flashlight.",
 	},

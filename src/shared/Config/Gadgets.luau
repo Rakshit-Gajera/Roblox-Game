@@ -1,7 +1,11 @@
 --!strict
 --[[
 	Gadgets (prompt §7). Loadout has 2 slots, growing to 4 with rank (see Ranks unlocks).
-	In M1 only the Donut exists, as a level pickup. The rest come in M3+.
+	You own a gadget once you've unlocked (rank) and bought it; each heist, every gadget in your
+	loadout gives you `usesPerHeist` charges. Use them with keys 1–4 or the gadget bar.
+
+	M3 gadgets: Donut (free at rank 2), Rubber Chicken, Smoke Bomb. The rest arrive later
+	(`ready = false` keeps them out of the shop until their code exists).
 ]]
 
 export type GadgetDef = {
@@ -13,6 +17,9 @@ export type GadgetDef = {
 	usesPerHeist: number,
 	cooldown: number,
 	craftMinutes: number, -- Gadget Lab crafting time (M6)
+	ready: boolean, -- implemented and buyable
+	icon: string,
+	params: { [string]: number }?, -- gadget-specific numbers
 }
 
 local List: { GadgetDef } = {
@@ -21,10 +28,12 @@ local List: { GadgetDef } = {
 		name = "Donut",
 		description = "Throw it. Guards can't resist.",
 		unlockRank = 2,
-		price = 150,
+		price = 0, -- free: the first gadget every new player gets (FTUE)
 		usesPerHeist = 3,
 		cooldown = 2,
 		craftMinutes = 15,
+		ready = true,
+		icon = "🍩",
 	},
 	{
 		id = "RubberChicken",
@@ -35,6 +44,10 @@ local List: { GadgetDef } = {
 		usesPerHeist = 2,
 		cooldown = 4,
 		craftMinutes = 20,
+		ready = true,
+		icon = "🐔",
+		-- lands, then squeaks every `interval` s for `duration` s; guards within `radius` come to look
+		params = { radius = 28, interval = 1.5, duration = 7 },
 	},
 	{
 		id = "SmokeBomb",
@@ -45,6 +58,10 @@ local List: { GadgetDef } = {
 		usesPerHeist = 2,
 		cooldown = 6,
 		craftMinutes = 30,
+		ready = true,
+		icon = "💨",
+		-- a cloud where you stand: nobody inside it can be seen
+		params = { radius = 9, duration = 6 },
 	},
 	{
 		id = "CardboardBox",
@@ -55,6 +72,8 @@ local List: { GadgetDef } = {
 		usesPerHeist = 1,
 		cooldown = 0,
 		craftMinutes = 30,
+		ready = false,
+		icon = "📦",
 	},
 	{
 		id = "EMP",
@@ -65,6 +84,8 @@ local List: { GadgetDef } = {
 		usesPerHeist = 1,
 		cooldown = 0,
 		craftMinutes = 60,
+		ready = false,
+		icon = "⚡",
 	},
 	{
 		id = "DisguiseKit",
@@ -75,6 +96,8 @@ local List: { GadgetDef } = {
 		usesPerHeist = 1,
 		cooldown = 0,
 		craftMinutes = 60,
+		ready = false,
+		icon = "🧹",
 	},
 	{
 		id = "GrappleHook",
@@ -85,6 +108,8 @@ local List: { GadgetDef } = {
 		usesPerHeist = 3,
 		cooldown = 3,
 		craftMinutes = 90,
+		ready = false,
+		icon = "🪝",
 	},
 	{
 		id = "Drone",
@@ -95,6 +120,8 @@ local List: { GadgetDef } = {
 		usesPerHeist = 1,
 		cooldown = 0,
 		craftMinutes = 120,
+		ready = false,
+		icon = "🛸",
 	},
 }
 

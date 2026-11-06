@@ -9,11 +9,15 @@
 
 local ORDER = {
 	"TelemetryService",
+	"DataService",
+	"EconomyService",
+	"ProgressionService",
 	"LayoutBuilder",
 	"LootService",
 	"GuardService",
 	"CameraService",
 	"EventService",
+	"GadgetService",
 	"ObjectiveService",
 	"HeistService",
 }

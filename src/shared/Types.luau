@@ -23,9 +23,23 @@ export type HeistStatePayload = {
 	camerasOff: number?, -- seconds the cameras stay off (only when the target has cameras)
 	disguise: number?, -- seconds of disguise left
 	busy: boolean?, -- playing an objective mini-game
+	gadgets: { { id: string, charges: number } }?, -- loadout gadgets and charges left
 }
 
 export type RecapItem = { name: string, rarity: string, value: number }
+
+export type RecapProgress = {
+	xpGained: number,
+	restBonus: number,
+	rankBefore: number,
+	rank: number,
+	rankName: string,
+	xp: number,
+	xpToNext: number,
+	rankUps: { { rank: number, name: string, unlocks: { string } } },
+	mastery: { stars: number, tierName: string?, nextTierName: string?, nextAt: number?, tierUp: boolean },
+	bestTime: number?,
+}
 
 export type RecapPayload = {
 	targetId: string,
@@ -47,6 +61,7 @@ export type RecapPayload = {
 	personalBest: number?, -- best escape time this session (seconds)
 	isPersonalBest: boolean,
 	nextUp: { string }, -- lines for the Next Up panel
+	progress: RecapProgress?, -- XP, rank-ups, mastery (nil if data not loaded)
 }
 
 return {}
