@@ -21,6 +21,7 @@ local Theme = require(UI.Theme)
 local HUD = require(UI.HUD)
 local Recap = require(UI.Recap)
 local Shop = require(UI.Shop)
+local ProfileCard = require(UI.ProfileCard)
 
 local UIController = {} :: any
 local controllers: any
@@ -31,6 +32,7 @@ local stateReceivedAt = 0
 local hud: any
 local recap: any
 local shop: any
+local profileCard: any
 local profile: any = nil
 local bigLabel: TextLabel
 local bigSub: TextLabel
@@ -194,6 +196,7 @@ function UIController:Start()
 			Remotes.get("RequestLeaveHeist"):FireServer()
 		end,
 	})
+	profileCard = ProfileCard.new(gui)
 	shop = Shop.new(gui, function(name)
 		controllers.FeedbackController:Play(name)
 	end)
@@ -257,6 +260,7 @@ function UIController:Start()
 	Remotes.get("ProfileSync").OnClientEvent:Connect(function(p: any)
 		profile = p
 		shop:SetProfile(p)
+		profileCard:Update(p)
 	end)
 
 	Remotes.get("ShowRecap").OnClientEvent:Connect(function(r: Types.RecapPayload)
@@ -340,6 +344,7 @@ function UIController:Start()
 	end)
 
 	RunService.RenderStepped:Connect(function()
+		profileCard:SetVisible(profile ~= nil and not self:IsInHeist() and not recap:IsOpen())
 		local s = state
 		if not s then
 			return

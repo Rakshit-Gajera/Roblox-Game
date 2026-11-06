@@ -1464,7 +1464,8 @@ local function onPlayerAdded(player: Player)
 			task.wait(0.2)
 		end
 		local profile = services.DataService:Get(player)
-		if player.Parent and (not profile or profile.stats.heists == 0) then
+		local skipInStudio = HeistConfig.StudioStartInHub and RunService:IsStudio()
+		if player.Parent and not skipInStudio and (not profile or profile.stats.heists == 0) then
 			requestStart(player, HeistConfig.AutoStartDelay, "CornerShop")
 		end
 	end)

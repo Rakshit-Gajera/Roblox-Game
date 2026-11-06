@@ -2,7 +2,11 @@
 -- Heist gameplay tuning: movement, noise, bags, catching, jail. Per-target numbers live in Targets.
 
 local Heist = {
-	-- How long after joining before a solo heist auto-starts (until the Hub exists in M4).
+	-- Studio testing: true = everyone starts in the Hub (skips the auto-started first heist).
+	-- Set to false to test the first-time experience. Published games ignore this.
+	StudioStartInHub = true,
+
+	-- How long after joining a brand-new player's first heist auto-starts.
 	AutoStartDelay = 3,
 	-- Seconds the recap stays up before "Play Again" auto-focuses.
 	RecapMinSeconds = 2,
