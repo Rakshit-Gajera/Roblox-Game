@@ -120,6 +120,7 @@ function DataService:Changed(player: Player)
 		upgrades = d.upgrades,
 		gadgets = d.gadgets,
 		loadout = d.loadout,
+		specialty = d.specialty,
 		mastery = d.mastery,
 		rest = { bonus = d.rest.bonus, heistsLeft = d.rest.heistsLeft },
 		stats = d.stats,

@@ -15,6 +15,8 @@ local Progression = require(Shared.Logic.Progression)
 local Ranks = require(Shared.Config.Ranks)
 local Upgrades = require(Shared.Config.Upgrades)
 local Gadgets = require(Shared.Config.Gadgets)
+local Economy = require(Shared.Config.Economy)
+local Specialties = require(Shared.Config.Specialties)
 local Net = require(script.Parent.Parent.Net)
 
 local ProgressionService = {} :: any
@@ -54,7 +56,10 @@ end
 --- Gameplay stats from upgrades (speed, bag size, noise, mini-game assist).
 function ProgressionService:Stats(player: Player): Progression.PlayerStats
 	local p = profileOf(player)
-	return Progression.stats(if p then p.upgrades else {})
+	if not p then
+		return Progression.stats({})
+	end
+	return Progression.stats(p.upgrades, if p.specialty ~= "" then p.specialty else nil)
 end
 
 function ProgressionService:Loadout(player: Player): { string }
@@ -88,6 +93,7 @@ export type HeistResult = {
 	timesCaught: number,
 	closeCalls: number,
 	lootSecured: number,
+	withFriends: boolean?,
 }
 
 --- Apply a finished heist to the profile. Returns what changed, for the recap card.
@@ -130,6 +136,9 @@ function ProgressionService:AwardHeist(player: Player, r: HeistResult): any
 	local baseXp = Progression.heistXp({ escaped = r.escaped, stars = r.stars, cashEarned = r.cash })
 	if st.heists == 1 then
 		baseXp += FIRST_HEIST_BONUS_XP -- guarantees rank 2 after the very first heist (prompt §11)
+	end
+	if r.withFriends then
+		baseXp = math.floor(baseXp * (1 + Economy.FriendsXpBonus) + 0.5)
 	end
 	local xp, restBonus = Progression.applyRest(p.rest, baseXp)
 	local rankBefore = p.rank
@@ -317,6 +326,25 @@ function ProgressionService:Start()
 			player,
 			msg,
 			if ok then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(255, 160, 80)
+		)
+	end)
+	Net.on("RequestSetSpecialty", { rate = { 4, 1 } }, function(player, id)
+		local p = profileOf(player)
+		if typeof(id) ~= "string" or not p then
+			return Net.reject(player, "RequestSetSpecialty", "bad id")
+		end
+		if busyInHeist(player) then
+			return services.HeistService:Toast(player, "Change specialty between heists.")
+		end
+		if not Progression.canChooseSpecialty(p.rank, id) then
+			return services.HeistService:Toast(player, "Specialties unlock at rank " .. Specialties.UnlockRank .. ".")
+		end
+		p.specialty = id
+		services.DataService:Changed(player)
+		services.HeistService:Toast(
+			player,
+			"You're now the crew's " .. Specialties.ById[id].name .. "!",
+			Color3.fromRGB(120, 255, 140)
 		)
 	end)
 	Net.on("RequestSetLoadout", { rate = { 6, 2 } }, function(player, list)

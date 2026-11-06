@@ -138,7 +138,8 @@ function ObjectiveService:TryObjective(heist: any, player: Player, obj: any)
 	run.busy = true
 	services.HeistService:ApplySpeed(run)
 	-- the Steady Hands upgrade makes mini-games easier (more time, bigger sweet spots)
-	local options = Progression.assistOptions(cfg.minigame, cfg.options, run.assist or 0)
+	local options =
+		Progression.assistOptions(cfg.minigame, cfg.options, Progression.minigameAssist(cfg.minigame, run.perks))
 	self:StartChallenge(player, cfg.minigame, options, function(ok: boolean, reason: string)
 		obj.busyBy = nil
 		run.busy = false
@@ -147,6 +148,7 @@ function ObjectiveService:TryObjective(heist: any, player: Player, obj: any)
 		end
 		services.HeistService:ApplySpeed(run)
 		if ok then
+			run.objectivesDone += 1
 			self:Complete(heist, obj, player)
 		else
 			obj.prompt.Enabled = true
@@ -172,7 +174,8 @@ function ObjectiveService:Complete(heist: any, obj: any, player: Player?)
 		p:Destroy()
 	end
 	if obj.kind == "Terminal" then
-		local seconds = HeistConfig.Objectives.CamerasOffSeconds
+		local hacker = player and heist.runs[player]
+		local seconds = HeistConfig.Objectives.CamerasOffSeconds + (if hacker then hacker.perks.camerasOffBonus else 0)
 		heist.camerasOffUntil = math.max(heist.camerasOffUntil or 0, os.clock() + seconds)
 		services.HeistService:Event(heist, "CamerasOff", { seconds = seconds })
 	end

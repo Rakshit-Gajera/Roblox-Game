@@ -412,7 +412,8 @@ function LootService:ReleaseBag(heist: any, run: any, direction: Vector3?): bool
 		local flatDir = Vector3.new(direction.X, 0, direction.Z)
 		flatDir = if flatDir.Magnitude > 0.05 then flatDir.Unit else hrp.CFrame.LookVector
 		local up = math.clamp(direction.Y, -0.3, 0.8)
-		wb.part.AssemblyLinearVelocity = flatDir * HeistConfig.Bag.ThrowSpeed
+		local power = run.perks and run.perks.throwMult or 1 -- Muscle throws farther
+		wb.part.AssemblyLinearVelocity = flatDir * HeistConfig.Bag.ThrowSpeed * power
 			+ Vector3.new(0, HeistConfig.Bag.ThrowUpSpeed + up * 20, 0)
 		run.stats.bagsThrown += 1
 		services.HeistService:Event(heist, "BagThrown", { player = run.player.UserId, from = start.Position })
@@ -433,6 +434,36 @@ function LootService:ReleaseBag(heist: any, run: any, direction: Vector3?): bool
 end
 
 --- Wait for a thrown bag to settle: it makes noise when it lands.
+local CATCH_RADIUS = 4.5
+
+--- A free teammate (not the thrower) within reach of a flying bag catches it into their own bag.
+function LootService:TryCatch(heist: any, wb: WorldBag): boolean
+	for player, run in heist.runs do
+		if player ~= wb.thrower and services.HeistService:GetActiveRun(heist, player) then
+			local hrp = hrpOf(player)
+			if hrp and (hrp.Position - wb.part.Position).Magnitude <= CATCH_RADIUS then
+				local moved = Bag.merge(run.bag, wb.bag)
+				if moved > 0 then
+					if Bag.isEmpty(wb.bag) then
+						heist.worldBags[wb.part] = nil
+						wb.part:Destroy()
+					end
+					self:UpdateBagVisual(run)
+					services.HeistService:ApplySpeed(run)
+					services.HeistService:Event(heist, "BagCaught", {
+						player = player.UserId,
+						by = player.DisplayName,
+						from = wb.thrower and wb.thrower.DisplayName or "someone",
+						pos = hrp.Position,
+					})
+					return Bag.isEmpty(wb.bag)
+				end
+			end
+		end
+	end
+	return false
+end
+
 function LootService:WatchLanding(heist: any, wb: WorldBag)
 	task.spawn(function()
 		local started = os.clock()
@@ -440,6 +471,10 @@ function LootService:WatchLanding(heist: any, wb: WorldBag)
 		while wb.part.Parent and os.clock() - started < 4 do
 			if wb.part.AssemblyLinearVelocity.Magnitude < 2 then
 				break
+			end
+			-- co-op: a teammate near a flying bag catches it (prompt §4.7 "throw bags to teammates")
+			if self:TryCatch(heist, wb) then
+				return
 			end
 			task.wait(0.1)
 		end
@@ -496,7 +531,11 @@ function LootService:ZoneTick(heist: any)
 	for _, run in heist.runs do
 		if not run.jailed and not Bag.isEmpty(run.bag) then
 			local hrp = hrpOf(run.player)
-			if hrp and inZone(zone, hrp.Position) then
+			local reach = run.perks and run.perks.vanReach or 0 -- Driver
+			local reachZone = if reach > 0
+				then { cframe = zone.cframe, size = zone.size + Vector3.new(reach * 2, 0, reach * 2) }
+				else zone
+			if hrp and inZone(reachZone, hrp.Position) then
 				self:SecureRun(heist, run)
 			end
 		end

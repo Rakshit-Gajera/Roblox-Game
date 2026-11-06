@@ -51,6 +51,10 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D28 | **First heist is special-cased server-side** (`heist.ftue`): classic layout, no modifier/event, sleeping Snooze, loot ×1.3, at least $200, +50 XP. | Guarantees the FTUE promise (rank 2 + upgrade + gadget in the first session) without making normal heists easier. |
 | D29 | **The onboarding funnel is persisted in the profile** (`profile.funnel`) and "Joined" waits for the save to load. | AnalyticsService funnels should count each player once; otherwise every rejoin would look like a new player. |
 | D30 | **No guaranteed scripted close call** in the first heist (the prompt asks for one). | Hard to script fairly with physics-driven guards. The sleeping guard + arrow make the first run delightful; a scripted "wake-up" moment is in UPDATE_PLAN if the playtest shows it's needed. |
+| D31 | **Rescue frees everyone in the cell** at once (2.5 s hold at the cell lock) and returns their bags. Jailbreak only when no crewmate is free (solo, all caught, or the rest escaped/left). | Matches §4.8; rescuing feels heroic and saves the crew's loot. Running out to the van no longer strands a jailed friend without a way out. |
+| D32 | **Only the party leader starts heists** (vans and Play Again); quick-match pads start whoever is standing on them. Under-ranked members are skipped with a message. | One clear decision-maker avoids double-starts; pads give strangers an easy way to team up. |
+| D33 | **Thrown bags are caught by teammates within 4.5 studs** mid-flight (merged into their bag). | Makes "throw it to me!" a real co-op move without fiddly aiming. |
+| D34 | **Objective bonus only in co-op** (+5% per objective you completed, max +25%). | "Equal shares plus a small bonus" (§5) without changing solo payouts. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

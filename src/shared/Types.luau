@@ -24,6 +24,7 @@ export type HeistStatePayload = {
 	disguise: number?, -- seconds of disguise left
 	busy: boolean?, -- playing an objective mini-game
 	gadgets: { { id: string, charges: number } }?, -- loadout gadgets and charges left
+	crew: { number }?, -- UserIds of everyone in this heist (for spectating)
 }
 
 export type RecapItem = { name: string, rarity: string, value: number }

@@ -44,6 +44,7 @@ export type Built = {
 	vanZone: { cframe: CFrame, size: Vector3 },
 	jailInside: CFrame,
 	jailExit: CFrame,
+	jailPrompt: ProximityPrompt,
 	hideSpots: { HideSpot },
 	donutPickups: { { part: BasePart, prompt: ProximityPrompt } },
 	disguisePickups: { { part: BasePart, prompt: ProximityPrompt } },
@@ -304,7 +305,7 @@ local function buildVan(cf: CFrame, parent: Instance): (Model, BasePart)
 	return van, body
 end
 
-local function buildJail(pos: CFrame, parent: Instance)
+local function buildJail(pos: CFrame, parent: Instance): ProximityPrompt
 	local jail = Create("Model", { Name = "JailCell", Parent = parent })
 	local grey = Color3.fromRGB(120, 120, 130)
 	part({
@@ -370,6 +371,19 @@ local function buildJail(pos: CFrame, parent: Instance)
 		pos * CFrame.new(0, 8.8, 4.95),
 		jail
 	)
+	-- teammates hold E here to break you out (enabled only while someone is jailed)
+	local lock = part({
+		Name = "CellLock",
+		Size = Vector3.new(1.2, 1.2, 0.6),
+		CFrame = pos * CFrame.new(3.5, 4, 5.2),
+		Color = Color3.fromRGB(230, 190, 60),
+		Material = Enum.Material.Metal,
+		Parent = jail,
+	})
+	local prompt = newPrompt(lock, "Break out", "Jail cell", 2.5)
+	prompt.Enabled = false
+	prompt.MaxActivationDistance = 10
+	return prompt
 end
 
 local function buildHideSpot(spec: any, origin: CFrame, parent: Instance): HideSpot
@@ -627,7 +641,7 @@ function LayoutBuilder:Build(
 	vanPrompt.KeyboardKeyCode = Enum.KeyCode.E
 
 	local jailCf = origin * CFrame.new(v.jail.pos)
-	buildJail(jailCf, geometry)
+	local jailPrompt = buildJail(jailCf, geometry)
 
 	local hideSpots = {}
 	for _, spec in v.hide or {} do
@@ -702,6 +716,7 @@ function LayoutBuilder:Build(
 		vanZone = { cframe = vanCf * CFrame.new(0, 4, 0), size = Vector3.new(16, 12, 26) },
 		jailInside = jailCf * CFrame.new(0, 3, 0),
 		jailExit = origin * CFrame.new(v.jail.exit),
+		jailPrompt = jailPrompt,
 		hideSpots = hideSpots,
 		donutPickups = donutPickups,
 		disguisePickups = disguisePickups,

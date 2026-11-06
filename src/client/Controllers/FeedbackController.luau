@@ -409,6 +409,21 @@ local function onEvent(kind: string, data: any)
 		cam:Shake(0.6, 0.5)
 	elseif kind == "Caught" then
 		FeedbackController:Play("Caught")
+		if data.waitForRescue then
+			if isMe then
+				task.delay(2, function()
+					ui:Toast(
+						"Hang tight — your crew can break you out at the cell lock!",
+						Color3.fromRGB(255, 220, 90)
+					)
+				end)
+			else
+				ui:Toast(
+					data.name .. " got caught! Hold E at the jail's lock to break them out.",
+					Color3.fromRGB(255, 150, 80)
+				)
+			end
+		end
 		if isMe then
 			local sub = if data.lost > 0
 				then "They took your bag (" .. Format.cash(data.lost) .. ")"
@@ -520,6 +535,24 @@ local function onEvent(kind: string, data: any)
 				else "Your disguise wore off."
 			ui:Toast(text, Color3.fromRGB(255, 150, 80))
 		end
+	elseif kind == "Rescued" then
+		FeedbackController:Play("JailDoor")
+		ui:BigText(
+			"BROKEN OUT!",
+			Color3.fromRGB(90, 220, 120),
+			data.by .. " freed " .. table.concat(data.names, ", "),
+			2
+		)
+	elseif kind == "BagCaught" then
+		FeedbackController:Play("CashSecured")
+		floatText(data.pos, "NICE CATCH!", Color3.fromRGB(120, 255, 140), true)
+		if isMe then
+			ui:Toast("Caught " .. data.from .. "'s bag!", Color3.fromRGB(120, 255, 140))
+		end
+	elseif kind == "Ping" then
+		FeedbackController:Play("UiClick")
+		floatText(data.pos, "📍 " .. data.name, Color3.fromRGB(255, 220, 70), true)
+		noiseRing(data.pos, 4, Color3.fromRGB(255, 220, 70), 0.1)
 	elseif kind == "Squeak" then
 		noiseRing(data.pos, data.radius, Color3.fromRGB(255, 230, 60), 0.7)
 		floatText(data.pos, "SQUEAK!", Color3.fromRGB(255, 230, 60))

@@ -11,6 +11,7 @@ local Upgrades = require(script.Parent.Parent.Config.Upgrades)
 local Gadgets = require(script.Parent.Parent.Config.Gadgets)
 local Mastery = require(script.Parent.Parent.Config.Mastery)
 local Targets = require(script.Parent.Parent.Config.Targets)
+local Specialties = require(script.Parent.Parent.Config.Specialties)
 
 local Progression = {}
 
@@ -152,19 +153,56 @@ export type PlayerStats = {
 	speedMult: number,
 	bagCapacityBonus: number,
 	noiseMult: number,
-	assist: number, -- 0..1: how much easier mini-games are
+	assist: number, -- 0..1: how much easier mini-games are (Steady Hands)
+	-- specialty effects (prompt §5)
+	specialty: string?,
+	hackAssist: number,
+	lockAssist: number,
+	camerasOffBonus: number,
+	escapeBonus: number,
+	vanReach: number,
+	slowdownMult: number,
+	throwMult: number,
+	suspicionMult: number,
 }
 
-function Progression.stats(levels: { [string]: number }): PlayerStats
+function Progression.stats(levels: { [string]: number }, specialty: string?): PlayerStats
 	local function lvl(id: string): number
 		return math.max(0, levels[id] or 0)
 	end
+	local spec = specialty and Specialties.ById[specialty]
+	local e: { [string]: number } = if spec then spec.effects else {}
 	return {
 		speedMult = 1 + Upgrades.ById.Speed.perLevel * lvl("Speed"),
 		bagCapacityBonus = Upgrades.ById.Capacity.perLevel * lvl("Capacity"),
-		noiseMult = math.max(0.3, 1 - Upgrades.ById.Quiet.perLevel * lvl("Quiet")),
+		noiseMult = math.max(0.3, 1 - Upgrades.ById.Quiet.perLevel * lvl("Quiet")) * (e.noiseMult or 1),
 		assist = Upgrades.ById.Assist.perLevel * lvl("Assist"),
+		specialty = if spec then spec.id else nil,
+		hackAssist = e.hackAssist or 0,
+		lockAssist = e.lockAssist or 0,
+		camerasOffBonus = e.camerasOffBonus or 0,
+		escapeBonus = e.escapeBonus or 0,
+		vanReach = e.vanReach or 0,
+		slowdownMult = e.slowdownMult or 1,
+		throwMult = e.throwMult or 1,
+		suspicionMult = e.suspicionMult or 1,
 	}
+end
+
+--- Total mini-game help for one kind: Steady Hands + the matching specialty.
+function Progression.minigameAssist(kind: string, stats: PlayerStats): number
+	local extra = 0
+	if kind == "Hack" then
+		extra = stats.hackAssist
+	elseif kind == "Lockpick" or kind == "Jailbreak" or kind == "SafeCrack" then
+		extra = stats.lockAssist
+	end
+	return stats.assist + extra
+end
+
+--- Can this player pick a specialty yet?
+function Progression.canChooseSpecialty(rank: number, id: string): boolean
+	return rank >= Specialties.UnlockRank and Specialties.ById[id] ~= nil
 end
 
 --- Mini-game options made easier by the Steady Hands upgrade: more time, bigger sweet spots.

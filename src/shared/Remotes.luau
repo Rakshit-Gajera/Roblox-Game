@@ -22,6 +22,11 @@ local NAMES = {
 	"RequestBuyGadget", -- (gadgetId: string)
 	"RequestSetLoadout", -- ({gadgetId})
 	"RequestUseGadget", -- (slot: number, direction: Vector3)
+	"RequestSetSpecialty", -- (specialtyId: string)
+	"RequestPartyInvite", -- (target: Player)
+	"RequestPartyRespond", -- (leaderUserId: number, accept: boolean)
+	"RequestPartyLeave", -- ()
+	"RequestPing", -- (position: Vector3) — jailed or not, point something out to your crew
 
 	-- server → client
 	"HeistState", -- (state: Types.HeistStatePayload)
@@ -29,6 +34,8 @@ local NAMES = {
 	"ShowRecap", -- (recap: Types.RecapPayload)
 	"StartMinigame", -- (challengeId: number, kind: "Jailbreak"|"Lockpick"|"Hack"|"SafeCrack", seed: number, options: table)
 	"Toast", -- (text: string, color: Color3?)
+	"PartyState", -- ({ members?, inParty?, pad? }) — your crew and the quick-match pad you stand on
+	"PartyInvite", -- ({ fromUserId, fromName, seconds })
 	"OpenUI", -- (name: "Shop") — a world kiosk asks the client to open a screen
 	"ProfileSync", -- (profile: table) — your saved progress: cash, rank, XP, upgrades, gadgets...
 }

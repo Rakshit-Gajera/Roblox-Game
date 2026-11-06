@@ -839,6 +839,9 @@ local function suspicionGain(g: Guard, run: any, dist: number): number
 	if dist <= FEEL_RADIUS then
 		mult = 6
 	end
+	if run.perks then
+		mult *= run.perks.suspicionMult -- Sneak specialty
+	end
 	if isDisguised(run) and g.state ~= "Chase" then
 		local cfg = HeistConfig.Disguise
 		mult *= if Bag.isEmpty(run.bag) then cfg.SuspicionMult else cfg.SuspicionMultWithBag

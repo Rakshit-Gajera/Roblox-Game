@@ -71,6 +71,10 @@ export type Run = {
 	noiseMult: number, -- Soft Shoes upgrade
 	assist: number, -- Steady Hands upgrade (0..1)
 	gadgets: { { id: string, charges: number } },
+	perks: any, -- Logic/Progression.PlayerStats: upgrades + specialty
+	objectivesDone: number, -- for the co-op loot split bonus
+	withFriends: boolean, -- playing with a Roblox friend → +10% XP
+	inJailbreak: boolean,
 	gadgetCooldown: { [string]: number },
 }
 
@@ -127,6 +131,10 @@ local function newRun(player: Player): Run
 	return {
 		player = player,
 		bag = Bag.new(HeistConfig.Bag.BaseCapacity + stats.bagCapacityBonus),
+		perks = stats,
+		objectivesDone = 0,
+		withFriends = false,
+		inJailbreak = false,
 		speedMult = stats.speedMult,
 		noiseMult = stats.noiseMult,
 		assist = stats.assist,
@@ -207,7 +215,9 @@ function HeistService:ApplySpeed(run: Run)
 	local base = if run.sprinting and not run.jailed
 		then HeistConfig.Movement.SprintSpeed
 		else HeistConfig.Movement.WalkSpeed
-	hum.WalkSpeed = base * run.speedMult * Bag.speedMultiplier(run.bag, HeistConfig.Movement.MaxBagSlowdown)
+	hum.WalkSpeed = base
+		* run.speedMult
+		* Bag.speedMultiplier(run.bag, HeistConfig.Movement.MaxBagSlowdown * run.perks.slowdownMult)
 end
 
 -- ── hiding ──────────────────────────────────────────────────────────────
@@ -428,20 +438,26 @@ function HeistService:RaiseAlarm(heist: any, guard: any)
 	end
 	heist.alarmRaised = true
 	heist.phase = "Alarm"
-	heist.escapeDeadline = os.clock() + heist.target.escapeTime
+	local driverBonus = 0
+	for _, run in heist.runs do
+		driverBonus = math.max(driverBonus, run.perks.escapeBonus)
+	end
+	heist.escapeDeadline = os.clock() + heist.target.escapeTime + driverBonus
 	self:Event(heist, "Alarm", { guard = guard.def.displayName, escapeTime = heist.target.escapeTime })
 end
 
 local function startJailbreak(self: any, heist: any, run: Run)
 	local player = run.player
+	run.inJailbreak = true
 	services.ObjectiveService:StartChallenge(
 		player,
 		"Jailbreak",
 		Progression.assistOptions("Jailbreak", {
 			pins = HeistConfig.Jail.JailbreakPins,
 			timeLimit = HeistConfig.Jail.JailbreakTimeLimit,
-		}, run.assist),
+		}, Progression.minigameAssist("Jailbreak", run.perks)),
 		function(ok: boolean, _reason: string)
+			run.inJailbreak = false
 			if heist.ended or heist.runs[player] ~= run or not run.jailed then
 				return
 			end
@@ -457,6 +473,7 @@ local function startJailbreak(self: any, heist: any, run: Run)
 				self:ApplySpeed(run)
 				services.GuardService:ForgetRun(heist, run)
 				self:Event(heist, "JailbreakSuccess", { player = player.UserId, lost = lost })
+				self:RefreshJailPrompt(heist)
 			else
 				run.failed = true
 				run.failReason = "Jailbreak failed"
@@ -493,24 +510,105 @@ function HeistService:OnCaught(heist: any, run: Run, guard: any)
 	services.GuardService:ForgetRun(heist, run)
 
 	local canBreakOut = run.jailbreaksUsed < HeistConfig.Jail.JailbreaksPerHeist
+	local waitForRescue = self:FreeCount(heist) > 0
 	self:Event(heist, "Caught", {
 		player = run.player.UserId,
+		name = run.player.DisplayName,
 		guard = guard.def.displayName,
 		lost = lostValue,
 		canBreakOut = canBreakOut,
+		waitForRescue = waitForRescue,
 	})
-	if canBreakOut then
-		task.delay(1.6, function()
-			if not heist.ended and run.jailed then
-				startJailbreak(self, heist, run)
+	self:RefreshJailPrompt(heist)
+	if not waitForRescue then
+		self:CrewJailCheck(heist)
+	end
+end
+
+--- How many crew members are still free to act (not jailed, escaped or out).
+function HeistService:FreeCount(heist: any): number
+	local n = 0
+	for _, r in heist.runs do
+		if not r.jailed and not r.escaped and not r.failed then
+			n += 1
+		end
+	end
+	return n
+end
+
+--- Solo, or the whole crew is in jail / gone: each jailed player gets their one Jailbreak,
+--- or is out of the heist if they already used it (prompt §4.8).
+function HeistService:CrewJailCheck(heist: any)
+	if heist.ended or self:FreeCount(heist) > 0 then
+		return
+	end
+	for _, r in heist.runs do
+		if r.jailed and not r.failed and not r.inJailbreak then
+			if r.jailbreaksUsed < HeistConfig.Jail.JailbreaksPerHeist then
+				r.inJailbreak = true -- reserved now; the mini-game starts after a beat
+				task.delay(1.6, function()
+					if not heist.ended and r.jailed then
+						startJailbreak(self, heist, r)
+					else
+						r.inJailbreak = false
+					end
+				end)
+			else
+				r.failed = true
+				r.failReason = "Caught twice"
 			end
-		end)
-	else
-		run.failed = true
-		run.failReason = "Caught twice"
-		task.delay(1.5, function()
-			self:CheckEnd(heist)
-		end)
+		end
+	end
+	task.delay(1.5, function()
+		self:CheckEnd(heist)
+	end)
+end
+
+--- The jail's "Break out" prompt is only on while someone is waiting inside (co-op).
+function HeistService:RefreshJailPrompt(heist: any)
+	local anyJailed = false
+	local count = 0
+	for _, r in heist.runs do
+		count += 1
+		if r.jailed and not r.failed then
+			anyJailed = true
+		end
+	end
+	heist.built.jailPrompt.Enabled = anyJailed and count > 1 and not heist.ended
+end
+
+--- A free teammate held E at the cell: everybody inside walks out, with their bags back.
+function HeistService:Rescue(heist: any, rescuerPlayer: Player)
+	local rescuer = self:GetActiveRun(heist, rescuerPlayer)
+	local hrp = hrpOf(rescuerPlayer)
+	if not rescuer or not hrp then
+		return
+	end
+	if (hrp.Position - heist.built.jailPrompt.Parent.Position).Magnitude > 16 then
+		return self:Reject(rescuerPlayer, "Rescue", "too far")
+	end
+	local freed = {}
+	for _, r in heist.runs do
+		if r.jailed and not r.failed then
+			if r.inJailbreak then
+				services.ObjectiveService:CancelFor(r.player)
+				r.inJailbreak = false
+			end
+			r.jailed = false
+			for _, it in r.confiscated do
+				Bag.add(r.bag, it)
+			end
+			r.confiscated = {}
+			teleport(r, heist.built.jailExit * CFrame.new(#freed * 3, 0, 0))
+			services.LootService:UpdateBagVisual(r)
+			self:ApplySpeed(r)
+			services.GuardService:ForgetRun(heist, r)
+			table.insert(freed, r.player.DisplayName)
+		end
+	end
+	if #freed > 0 then
+		self:Event(heist, "Rescued", { player = rescuerPlayer.UserId, by = rescuerPlayer.DisplayName, names = freed })
+		self:RefreshJailPrompt(heist)
 	end
 end
 
@@ -529,6 +627,7 @@ function HeistService:Escape(heist: any, run: Run)
 	run.escapedAt = os.clock() - heist.startClock
 	self:ApplySpeed(run)
 	self:Event(heist, "Escaped", { player = run.player.UserId })
+	self:CrewJailCheck(heist)
 	self:CheckEnd(heist)
 end
 
@@ -727,6 +826,9 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 			self:Event(heist, "DonutPickedUp", { player = player.UserId, count = run.donuts })
 		end)
 	end
+	built.jailPrompt.Triggered:Connect(function(player)
+		self:Rescue(heist, player)
+	end)
 	built.vanPrompt.Triggered:Connect(function(player)
 		local run = self:GetActiveRun(heist, player)
 		if run then
@@ -753,6 +855,24 @@ function HeistService:StartHeist(players: { Player }, targetId: string)
 		self:ApplySpeed(run)
 		services.LootService:UpdateBagVisual(run)
 		services.TelemetryService:Funnel(player, "HeistStarted")
+	end
+
+	-- playing with Roblox friends gives +10% XP (prompt §5); IsFriendsWith can yield
+	if #players > 1 then
+		task.spawn(function()
+			for a, runA in heist.runs do
+				for b in heist.runs do
+					if a ~= b and not runA.withFriends then
+						local ok, isFriend = pcall(function()
+							return a:IsFriendsWithAsync(b.UserId)
+						end)
+						if ok and isFriend then
+							runA.withFriends = true
+						end
+					end
+				end
+			end
+		end)
 	end
 
 	self:Event(heist, "HeistStarted", {
@@ -889,6 +1009,11 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 		session.heist = nil
 		local payout = payoutFor(player)
 		local share = math.floor(payout.total / math.max(heist.partySize, 1))
+		if heist.partySize > 1 and run.objectivesDone > 0 then
+			local bonus = math.min(0.25, 0.05 * run.objectivesDone)
+			share = math.floor(share * (1 + bonus) + 0.5)
+			table.insert(payout.factors, { label = "Objectives", mult = 1 + bonus })
+		end
 		if heist.ftue and share < FTUE_MIN_CASH then
 			table.insert(payout.factors, { label = "Welcome bonus", mult = 1 })
 			share = FTUE_MIN_CASH
@@ -909,6 +1034,7 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			timesCaught = run.stats.timesCaught,
 			closeCalls = run.stats.closeCalls,
 			lootSecured = heist.securedValue,
+			withFriends = run.withFriends,
 		})
 		local best = if progress then progress.bestTime else nil
 		local nextUp = nextUpLines(heist, grade, success, best)
@@ -1021,6 +1147,10 @@ end
 
 local function pushState(heist: any)
 	local now = os.clock()
+	local crewIds = {}
+	for p in heist.runs do
+		table.insert(crewIds, p.UserId)
+	end
 	for player, run: Run in heist.runs do
 		local payload: Types.HeistStatePayload = {
 			heistId = heist.id,
@@ -1045,6 +1175,7 @@ local function pushState(heist: any)
 			disguise = if run.disguisedUntil then math.max(0, run.disguisedUntil - now) else nil,
 			busy = run.busy,
 			gadgets = services.GadgetService:Describe(run),
+			crew = crewIds,
 		}
 		Net.fire(player, "HeistState", payload)
 	end
@@ -1177,12 +1308,75 @@ function HeistService:StartFromHub(player: Player, targetId: string)
 	if services.ProgressionService:GetRank(player) < target.requiredRank then
 		return self:Toast(player, string.format("%s unlocks at rank %d.", target.displayName, target.requiredRank))
 	end
-	local session = sessions[player]
-	if not session or session.heist or session.starting then
+	if not services.PartyService:IsLeader(player) then
+		return self:Toast(player, "Your party leader picks the heist.")
+	end
+	local members = services.PartyService:Members(player)
+	for _, m in members do
+		self:Toast(m, "Heading to the " .. target.displayName .. "...", Color3.fromRGB(255, 220, 90))
+	end
+	self:StartGroup(members, target.id)
+end
+
+--- Is this player in the Hub and free to start a heist?
+function HeistService:IsFree(player: Player): boolean
+	local s = sessions[player]
+	return s ~= nil and s.heist == nil and not s.starting and services.DataService:IsLoaded(player)
+end
+
+--- Start one heist for a group (party or quick-match pad). Skips anyone busy or under-ranked.
+function HeistService:StartGroup(players: { Player }, targetId: string)
+	local target = Targets.ById[targetId]
+	if not target or not target.enabled then
 		return
 	end
-	self:Toast(player, "Heading to the " .. target.displayName .. "...", Color3.fromRGB(255, 220, 90))
-	requestStart(player, 0.8, target.id)
+	local group = {}
+	for _, p in players do
+		if self:IsFree(p) then
+			if services.ProgressionService:GetRank(p) >= target.requiredRank then
+				table.insert(group, p)
+			else
+				self:Toast(
+					p,
+					string.format(
+						"%s needs rank %d — you'll sit this one out.",
+						target.displayName,
+						target.requiredRank
+					)
+				)
+			end
+		end
+	end
+	if #group == 0 then
+		return
+	end
+	for _, p in group do
+		(sessions[p] :: Session).starting = true
+	end
+	task.delay(0.8, function()
+		local ready = {}
+		for _, p in group do
+			local s = sessions[p]
+			if p.Parent and s and not s.heist then
+				table.insert(ready, p)
+			end
+		end
+		if #ready == 0 then
+			return
+		end
+		local ok, err = pcall(function()
+			self:StartHeist(ready, targetId)
+		end)
+		if not ok then
+			for _, p in ready do
+				local s = sessions[p]
+				if s then
+					s.starting = false
+				end
+			end
+			warn("[HeistService] failed to start group heist:", err)
+		end
+	end)
 end
 
 local function onPlayerAdded(player: Player)
@@ -1238,6 +1432,8 @@ local function onPlayerRemoving(player: Player)
 			heist.built.model:Destroy()
 			usedSlots[heist.slot] = nil
 		else
+			HeistService:RefreshJailPrompt(heist)
+			HeistService:CrewJailCheck(heist) -- the jailed crew may now be on their own
 			HeistService:CheckEnd(heist)
 		end
 	end
@@ -1317,6 +1513,20 @@ function HeistService:Start()
 		self:ThrowDonut(heist, run, dir)
 	end)
 
+	Net.on("RequestPing", { rate = { 2, 1 } }, function(player, pos)
+		if typeof(pos) ~= "Vector3" or pos.Magnitude ~= pos.Magnitude then
+			return Net.reject(player, "RequestPing", "bad position")
+		end
+		local heist = self:GetHeistOf(player)
+		if not heist or heist.ended or not heist.runs[player] then
+			return
+		end
+		if (pos - heist.built.origin.Position).Magnitude > 300 then
+			return Net.reject(player, "RequestPing", "too far from the heist")
+		end
+		self:Event(heist, "Ping", { pos = pos, player = player.UserId, name = player.DisplayName })
+	end)
+
 	Net.on("RequestPlayAgain", { rate = { 3, 0.5 } }, function(player, targetId)
 		-- the recap lets you pick a target; ranks gate targets from M3 on
 		local target = if typeof(targetId) == "string" then Targets.ById[targetId] else nil
@@ -1327,6 +1537,14 @@ function HeistService:Start()
 			return self:Toast(player, string.format("%s unlocks at rank %d.", target.displayName, target.requiredRank))
 		end
 		print("[Heist] play again requested by", player.Name, target and target.id or "(same target)")
+		if services.PartyService:InParty(player) then
+			if not services.PartyService:IsLeader(player) then
+				return self:Toast(player, "Waiting for your party leader to start the next job...")
+			end
+			local session = sessions[player]
+			local chosen = if target then target.id else (if session then session.lastTarget else "CornerShop")
+			return self:StartGroup(services.PartyService:Members(player), chosen)
+		end
 		requestStart(player, 0.4, target and target.id)
 	end)
 

@@ -9,7 +9,44 @@
 | M2 — Variety | ✅ Done (playtested: "all good") |
 | M3 — Progression and saving | ✅ Done |
 | M4 — Hub and first-time experience | ✅ Done |
-| M5 — Co-op | Next (then ⏸ playtest with friends) |
+| M5 — Co-op | ✅ Done — ⏸ **waiting for your playtest with friends** |
+| M6 — Daily loop and hideout | Next |
+
+## M5 — What's new
+
+- **Crews (parties, up to 4).** The crew panel on the right of the Hub has:
+  - **+ Invite:** anyone in this server; they get a Join / No thanks pop-up;
+  - **Invite friends:** Roblox's own invite, so friends can join this server;
+  - **Leave crew.**
+
+  The **leader** starts a heist at any van and everyone in the Hub comes along; Play Again keeps the crew together.
+- **Quick-match pads:** stand on the glowing pad in front of a van. An 8-second countdown starts, anyone who steps on joins (max 4), then you all go.
+- **Difficulty scales with crew size** (more guards, sharper eyes, faster alarm, more loot).
+- **Specialties** (shop → Specialty tab, from rank 5; free to switch between heists). Each one makes tasks faster but never exclusive:
+  - 💻 **Hacker:** more time on hacks; cameras stay off longer.
+  - 🔓 **Lockpicker:** easier locks, safes and Jailbreak.
+  - 🚐 **Driver:** +15 s escape time, and the van grabs loot from further away.
+  - 💪 **Muscle:** heavy bags barely slow you; you throw 35% farther.
+  - 🥷 **Sneak:** 40% quieter, and guards notice you a bit slower.
+- **Rescue:** when you're caught and a teammate is still free, you wait in the cell. A teammate **holds E at the gold cell lock** to break everyone out, and you get your bag back. The Jailbreak mini-game only happens when you're solo or the whole crew is caught.
+- **In jail:** **👀 Watch crew** spectates your teammates; **📍 Ping (P)** marks a spot everyone sees.
+- **Bag passing:** throw your bag near a teammate and they **catch it** in mid-air ("NICE CATCH!").
+- **Loot split:** equal shares, +20% crew bonus per extra teammate, plus up to +25% for objectives *you* completed (cases, safes, hacks), shown on the recap. **+10% XP** when playing with Roblox friends.
+
+## M5 — Try it now (with friends!)
+
+**Several players in Studio:** Test tab → Clients and Servers → choose **2 Players** (or 4) → Start. Studio opens one window per player.
+
+- [ ] **Solo still works:** one player — everything from M1–M4 is unchanged.
+- [ ] **2 players:** invite from the crew panel → accept → the leader starts the Corner Shop at the van → both appear outside the shop. There should be more guards than solo.
+- [ ] One player gets caught → they wait in the cell → the other holds E at the gold lock → both are out, and the caught player has their bag back.
+- [ ] Throw a bag at your teammate → "NICE CATCH!".
+- [ ] Both players stand on a **quick-match pad** → countdown → heist together.
+- [ ] Pick a specialty (rank 5+; for testing, play a few heists or temporarily lower `Specialties.UnlockRank` in `Config/Specialties.luau`).
+- [ ] **4 players:** does it feel chaotic in a fun way, or just crowded?
+- [ ] Recap: each player sees their share and an "Objectives" bonus if they opened something.
+
+**Please tell me:** what was most fun together, what felt confusing, and whether guards scale too hard or too soft for 2–4 players.
 
 ## M4 — What's new
 
@@ -128,8 +165,7 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 - The Golden Loot announcement only reaches the current server; cross-server announcements are M7.
 - No planning/blueprint screen yet (the prompt calls it optional). It's in UPDATE_PLAN.md.
 - After about an hour every M3 upgrade is bought and cash piles up; more things to spend on arrive with the hideout (M6) and cosmetics (M7).
-- Specialties (unlocked at rank 5) arrive with co-op in M5.
 
 ## Next steps
 
-- **M5 — Co-op:** parties (invite, join friends, quick-match pads), difficulty scaling, specialties, rescuing jailed teammates, bag passing, loot split, and co-op/friends bonuses. Then ⏸ a playtest with friends.
+- After your co-op playtest: tune M5, then **M6 — Daily loop and hideout**: daily rewards, streak shield, contracts, first-win bonus, Hot Target, Mystery Safe, comeback gift, Hideout v1 (Trophy Hall income, Gadget Lab) and crew side jobs.

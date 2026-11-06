@@ -11,6 +11,10 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 - [ ] **Playtest M2** (PROGRESS.md → Try it now): play 5+ runs, try the Jewelry Store from the recap.
 - [ ] (Optional) Pick sounds from the Creator Store and paste IDs into `src/shared/Config/Sounds.luau` (see ASSETS_NEEDED.md). The game works without them, but sounds add a lot of fun.
 
+## Now — M5 playtest with friends
+
+- [ ] Test with **2 and 4 players** in Studio (Test → Clients and Servers), and if you can, with real friends in a published private server. Note what was fun, confusing, too hard or too easy.
+
 ## Now — to test saving (M3)
 
 - [ ] Publish the place to Roblox once (File → Publish to Roblox). Saving only works in published games.

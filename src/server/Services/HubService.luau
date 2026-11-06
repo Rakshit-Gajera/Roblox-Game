@@ -29,12 +29,18 @@ local services: any
 local ORIGIN = CFrame.new(0, 200, 0)
 local spawnCf = ORIGIN * CFrame.new(0, 3, 30)
 
+local pads: { { targetId: string, position: Vector3 } } = {}
 local updateCountdown: TextLabel
 local dailyText: TextLabel
 local dailyCountdown: TextLabel
 
 function HubService:SpawnCFrame(): CFrame
 	return spawnCf
+end
+
+--- Quick-match pads (one per enabled target), used by PartyService.
+function HubService:Pads(): { { targetId: string, position: Vector3 } }
+	return pads
 end
 
 -- A board with a SurfaceGui facing +z (towards the players). Returns the gui to fill.
@@ -168,6 +174,15 @@ function HubService:Build()
 			CanCollide = false,
 			Parent = hub,
 		})
+		if target.enabled then
+			table.insert(pads, { targetId = target.id, position = (o * CFrame.new(x, 0, -20)).Position })
+			L.Sign({
+				text = "QUICK MATCH — stand here",
+				pos = Vector3.new(x, 0.4, -13.5),
+				size = Vector3.new(10, 0.6, 0.2),
+				color = Color3.fromRGB(140, 255, 160),
+			}, o, hub)
+		end
 		local status = if not target.enabled
 			then "COMING SOON"
 			elseif target.requiredRank > 1 then "Rank " .. target.requiredRank .. "+"

@@ -39,6 +39,7 @@ export type Profile = {
 	mastery: { [string]: MasteryRecord }, -- target id → record
 	rest: { bonus: number, heistsLeft: number, lastSeen: number },
 	unlocksSeen: { [string]: boolean },
+	specialty: string, -- "" until chosen (rank 5+), see Config/Specialties
 	funnel: { [string]: boolean }, -- onboarding steps already logged (M4)
 	firstJoin: number,
 	lastJoin: number,
@@ -68,6 +69,7 @@ function Template.new(now: number): Profile
 		mastery = {},
 		rest = { bonus = 0, heistsLeft = 0, lastSeen = now },
 		unlocksSeen = {},
+		specialty = "",
 		funnel = {},
 		firstJoin = now,
 		lastJoin = now,

@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local Upgrades = require(Shared.Config.Upgrades)
 local Gadgets = require(Shared.Config.Gadgets)
 local Ranks = require(Shared.Config.Ranks)
+local Specialties = require(Shared.Config.Specialties)
 local Progression = require(Shared.Logic.Progression)
 local Theme = require(script.Parent.Theme)
 
@@ -135,11 +136,11 @@ function Shop.Render(self: any)
 	end)
 
 	-- tabs
-	local tabs = { "Upgrades", "Gadgets", "Loadout" }
+	local tabs = { "Upgrades", "Gadgets", "Loadout", "Specialty" }
 	for i, name in tabs do
 		local b = Theme.button({
-			Position = UDim2.fromOffset(20 + (i - 1) * 150, 62),
-			Size = UDim2.fromOffset(140, 40),
+			Position = UDim2.fromOffset(20 + (i - 1) * 140, 62),
+			Size = UDim2.fromOffset(130, 40),
 			Text = name,
 			BackgroundColor3 = if self.tab == name then C.Accent else C.PanelLight,
 			ZIndex = 42,
@@ -256,6 +257,51 @@ function Shop.Render(self: any)
 					self:Render()
 				else
 					self.playSound("LockpickMiss")
+				end
+			end)
+		end
+	elseif self.tab == "Specialty" then
+		local unlocked = p.rank >= Specialties.UnlockRank
+		text(list, {
+			LayoutOrder = 0,
+			Size = UDim2.new(1, -8, 0, 44),
+			TextSize = 17,
+			TextColor3 = C.TextDim,
+			Text = if unlocked
+				then "Pick how you help your crew. Specialties make tasks faster — anyone can still do everything. Free to change between heists."
+				else string.format("Specialties unlock at rank %d.", Specialties.UnlockRank),
+		})
+		for i, s in Specialties.List do
+			local r = row(list, i, 78)
+			text(r, {
+				Position = UDim2.fromOffset(14, 8),
+				Size = UDim2.new(1, -220, 0, 26),
+				Font = Theme.Font,
+				TextSize = 22,
+				Text = s.icon .. "  " .. s.name,
+			})
+			text(r, {
+				Position = UDim2.fromOffset(14, 38),
+				Size = UDim2.new(1, -220, 0, 32),
+				TextSize = 16,
+				TextColor3 = C.TextDim,
+				Text = s.description,
+			})
+			local chosen = p.specialty == s.id
+			local b = Theme.button({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -12, 0.5, 0),
+				Size = UDim2.fromOffset(180, 52),
+				Text = if chosen then "CHOSEN ✓" elseif unlocked then "Choose" else "Rank " .. Specialties.UnlockRank,
+				BackgroundColor3 = if chosen then C.Accent elseif unlocked then C.Good else C.Off,
+				AutoButtonColor = unlocked and not chosen,
+				ZIndex = 43,
+				Parent = r,
+			})
+			b.Activated:Connect(function()
+				if unlocked and not chosen then
+					self.playSound("UiClick")
+					Remotes.get("RequestSetSpecialty"):FireServer(s.id)
 				end
 			end)
 		end
