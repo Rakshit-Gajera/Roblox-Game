@@ -25,6 +25,7 @@ local SeededRandom = require(Shared.Util.SeededRandom)
 local TimeKeys = require(Shared.Util.TimeKeys)
 local Format = require(Shared.Util.Format)
 local Targets = require(Shared.Config.Targets)
+local Cosmetics = require(Shared.Config.Cosmetics)
 local HeistConfig = require(Shared.Config.Heist)
 local Economy = require(Shared.Config.Economy)
 local Modifiers = require(Shared.Config.Modifiers)
@@ -814,6 +815,16 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 	if target.reskin then
 		applyReskin(built.model, target.reskin)
 	end
+	-- the crew leader's van paint job (cosmetic)
+	local leader = services.DataService:Get(players[1])
+	local paint = leader and Cosmetics.ById[leader.equipped.Van or ""]
+	if paint and leader.cosmetics[paint.id] then
+		for _, d in built.model:GetDescendants() do
+			if d:IsA("BasePart") and (d.Name == "Body" or d.Name == "Cab") and d:FindFirstAncestor("GetawayVan") then
+				d.Color = paint.color
+			end
+		end
+	end
 
 	local heist = {
 		id = id,
@@ -1178,6 +1189,7 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			totalCash = services.EconomyService:AddCash(player, share, "Gameplay", "Heist_" .. heist.target.id)
 		end
 		services.HubLifeService:HeistNews(player, heist.target.displayName, success, share)
+		services.PetService:AfterHeist(player, run.escaped)
 
 		local profile = services.DataService:Get(player)
 		local mastery = profile and profile.mastery[heist.target.id]

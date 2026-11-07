@@ -18,6 +18,36 @@
 | M9 — Getaway Chase, Hot Streak, Museum | ✅ Done |
 | M10 — Season 1: The Golden Vault | ✅ Done |
 | M11 — Hideout Raids (async PvP) | ✅ Done — all milestones M0–M11 complete |
+| Production pass (pets, trading, prestige, social, sounds) | ✅ Done |
+
+## Production pass — What's new
+
+Checked against the six things that make Roblox games work, and filled the gaps:
+
+| Pillar | What the game has |
+|---|---|
+| Friends & social | Co-op heists, parties, quick-match pads, player Crews, hideout visits + likes, the lively Hub (Rooftop Run, dance floor), **NEW: Friend Bonus** when you join a friend (both get $150 + 50 XP, once a day per friend), **NEW: "your friend is here" toasts** |
+| Progression | 30 ranks, upgrades, gadgets, 6 targets, loot + catalog, mastery, Heist Pass, **NEW: Go Legendary prestige** (rank 30 → rank 1, keep all unlocks, +5% cash per Infamy, ★ on your name, the Legend Dragon pet), **NEW: pets that level up** |
+| Customization | Titles, auras, trails, Trophy Hall, crew tags, **NEW: 9 pets** that follow you with their name and level, **NEW: van paint jobs** (your getaway van in heists and the chase) |
+| Instant access | Phone (touch buttons), PC, console (gamepad: **NEW Y = main menu**); a new player is in the Corner Shop within seconds; short heists (2–6 min) |
+| Events & updates | Armored Truck / Golden Train on a fixed clock, weekend boosts, Weekly Big Score, Season 1 + story, codes, LiveOps without republishing, an update board |
+| Status & competition | 6 leaderboards (weekly, Big Score, season, crews, Rooftop Run, Hall of Fame statues), Mythic loot announcements, raids, **NEW: safe trading** of trophies and pets |
+
+- **Pets** (H → **Pets**): buy the one you want with cash (no random eggs) — Sneaky Rat, Lookout Pigeon, Alley Cat, Night Owl, Bandit Raccoon — or earn one (Mini Biscuit at rank 5, Vault Turtle at rank 15, Golden Fox Cub on Heist Pass tier 25, Legend Dragon for going Legendary). It floats beside you everywhere with its name and level. Every escape gives it XP; its bonus (cash and/or XP) grows up to level 10.
+- **Trading** (rank 5+, in the Hub): H → Leaders → **🤝 Trade** next to a player. Trade Rare+ trophies and pets. Both see both sides; any change un-readies both; READY → 4-second countdown → CONFIRM; a red warning if you'd give far more than you get; 30 trades a day; a trade log in the Pets tab. The server swaps everything in one go (no duplication, no half-trades).
+- **Go Legendary** (H → Profile at rank 30).
+- **Van paint** (H → Profile): Midnight, Candy, Zesty Lime (cash), Flame (rank 20), Golden Getaway (Season 1 tier 35).
+- **Sounds**: the game now uses Roblox's built-in sounds (clicks, pings, swooshes, the classic "oof" when you're caught) instead of silence. Replace them with your own any time (Config/Sounds).
+- The H menu has 13 tabs now, in two rows.
+- 7 new tests (pet levels/bonus/buying, trade rules, all-or-nothing swaps, value warnings, limits): **163 total**.
+
+## Production pass — Try it now
+
+- [ ] H → **Pets**: buy the Sneaky Rat → it follows you. Escape 5 heists → "level 2!".
+- [ ] H → **Profile**: buy a van paint job → your getaway van (and the chase van) changes colour.
+- [ ] With 2 players (both rank 5+): H → Leaders → **🤝 Trade**. Add a trophy, press READY on both, wait for the countdown, CONFIRM.
+- [ ] Rank 30 (set your rank in Studio, or play a lot): Profile → **★ GO LEGENDARY**.
+- [ ] Join a published game by clicking **Join** on a friend's profile → both get the Friend Bonus.
 
 ## M11 — What's new
 

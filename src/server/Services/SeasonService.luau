@@ -84,6 +84,9 @@ local function describe(r: any): string
 	if r.cosmetic and Cosmetics.ById[r.cosmetic] then
 		table.insert(parts, Cosmetics.ById[r.cosmetic].name)
 	end
+	if r.pet then
+		table.insert(parts, "pet: " .. (string.gsub(r.pet, "(%l)(%u)", "%1 %2")))
+	end
 	return table.concat(parts, " + ")
 end
 
@@ -102,6 +105,9 @@ local function grant(player: Player, r: any, source: string)
 	end
 	if r.cosmetic then
 		p.cosmetics[r.cosmetic] = true
+	end
+	if r.pet then
+		services.PetService:Give(player, r.pet)
 	end
 	services.DataService:Changed(player)
 end

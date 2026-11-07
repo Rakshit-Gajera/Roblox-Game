@@ -20,6 +20,7 @@ export type Reward = {
 	charges: { [string]: number }?,
 	title: string?,
 	cosmetic: string?,
+	pet: string?, -- a free-track pet (never on the premium track: pets give a bonus)
 }
 
 export type StoryContract = {
@@ -50,7 +51,9 @@ local FREE_SPECIAL: { [number]: Reward } = {
 	[10] = { cosmetic = "VaultSparkTrail" },
 	[15] = { title = "Vault Runner" },
 	[20] = { cosmetic = "GoldenVaultAura" },
+	[25] = { pet = "GoldenFoxCub" },
 	[30] = { title = "Golden Vault Breaker" },
+	[35] = { cosmetic = "VanGold" },
 	[40] = { cosmetic = "FoxTailTrail", title = "Season 1 Legend" },
 }
 
@@ -77,6 +80,7 @@ local function freeReward(tier: number): Reward
 	if special then
 		r.title = special.title
 		r.cosmetic = special.cosmetic
+		r.pet = special.pet
 	end
 	return r
 end

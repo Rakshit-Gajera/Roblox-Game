@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progression = require(Shared.Logic.Progression)
+local Payout = require(Shared.Logic.Payout)
 local Ranks = require(Shared.Config.Ranks)
 local Upgrades = require(Shared.Config.Upgrades)
 local Gadgets = require(Shared.Config.Gadgets)
@@ -52,9 +53,48 @@ function ProgressionService:OnJoin(_player: Player, p: any, now: number)
 	grantRankRewards(p)
 end
 
+--- The rank used for UNLOCKS (targets, raids, trading...). Legendary players (Infamy 1+) keep
+--- everything they unlocked, so they count as max rank here even after their rank resets.
 function ProgressionService:GetRank(player: Player): number
 	local p = profileOf(player)
-	return if p then p.rank else 1
+	if not p then
+		return 1
+	end
+	return if p.infamy > 0 then Ranks.MaxRank else p.rank
+end
+
+--- Prestige ("Go Legendary", rank 30): rank and XP back to 1, Infamy +1 (a permanent cash
+--- bonus and a ★ on your nametag). You keep cash, upgrades, gadgets, unlocks, pets, cosmetics.
+--- The first time also gives the Legend Dragon pet.
+function ProgressionService:GoLegendary(player: Player): (boolean, string)
+	local p = profileOf(player)
+	if not p then
+		return false, "Still loading..."
+	end
+	if p.rank < Ranks.MaxRank then
+		return false, string.format("Reach rank %d first.", Ranks.MaxRank)
+	end
+	if services.HeistService:GetHeistOf(player) then
+		return false, "Finish your heist first."
+	end
+	p.infamy += 1
+	p.rank = 1
+	p.xp = 0
+	p.titles["Legend ★" .. p.infamy] = true
+	services.TelemetryService:Progression(player, "Infamy", p.infamy, "Legendary")
+	services.AnnouncementService:Global(
+		string.format("★ %s went LEGENDARY (Infamy %d)!", player.DisplayName, p.infamy)
+	)
+	services.PetService:Give(player, "LegendDragon")
+	services.EconomyService:UpdateLeaderstats(player)
+	services.FlexService:RefreshNametag(player)
+	services.DataService:Changed(player)
+	return true,
+		string.format(
+			"LEGENDARY! Infamy %d: +%d%% cash forever. Rank 1 again — you keep all your unlocks.",
+			p.infamy,
+			math.floor(Payout.infamyBonus(p.infamy) * 100 + 0.5)
+		)
 end
 
 --- Gameplay stats from upgrades (speed, bag size, noise, mini-game assist).
@@ -155,6 +195,11 @@ function ProgressionService:AwardHeist(player: Player, r: HeistResult): any
 		baseXp = math.floor(baseXp * (1 + Economy.FriendsXpBonus) + 0.5)
 	end
 	-- live boosts: LiveOps XP events and the weekend boost (M8)
+	-- your pet's XP bonus
+	local petXp = services.PetService:Bonus(player).xp
+	if petXp > 0 then
+		baseXp = math.floor(baseXp * (1 + petXp) + 0.5)
+	end
 	local xpBoost = services.LiveOpsService:Boosts().xp
 	if xpBoost ~= 1 then
 		baseXp = math.floor(baseXp * xpBoost + 0.5)

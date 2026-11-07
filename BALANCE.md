@@ -171,6 +171,25 @@ Loot spots and typical values. A spot rolls a rarity first (weights below × the
 | Copycats' vault | $150 + $25 × rank (max $2,500), every 30 min |
 | Cooldown | 2 min between your raids; matchmaking within 10 ranks (revenge: any) |
 
+## Pets, prestige, social (production pass)
+
+| Pet | How | Base bonus (level 10) |
+|---|---|---|
+| Sneaky Rat | $2,000 | +2% cash (4.7%) |
+| Lookout Pigeon | $3,500 | +3% XP (7.1%) |
+| Alley Cat | $6,000, rank 4 | +3% cash (7.1%) |
+| Night Owl | $9,000, rank 8 | +5% XP (11.8%) |
+| Bandit Raccoon | $15,000, rank 12 | +5% cash (11.8%) |
+| Mini Biscuit | rank 5 | +3% XP |
+| Vault Turtle | rank 15 | +4% cash |
+| Golden Fox Cub | Season 1 tier 25 (untradeable) | +4% cash, +4% XP |
+| Legend Dragon | Go Legendary (untradeable) | +6% cash, +3% XP |
+
+- Pet level: +1 every 5 escapes, max 10; bonus × (1 + 0.15 × (level − 1)).
+- Go Legendary: Infamy +1 → +5% cash each (cap +50%, Economy.InfamyBonusCap).
+- Friend Bonus: $150 + 50 XP to both, once per friend per day. Van paint: $3,000–5,000.
+- Trading: 30 trades/day, 20 s cooldown, max 8 items per side.
+
 ## Daily modifiers (cash ×)
 
 Lights Out 1.2 · Slippery Floors 1.15 · Butterfingers 1.15 · Double Trouble 1.0 (but every loot spot, each worth ×1.5) · Tiny Thieves 1.1 · Dog Day 1.25 · Speed Run 1.0 (+50% with the Speedy star).

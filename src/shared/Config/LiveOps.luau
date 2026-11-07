@@ -63,6 +63,7 @@ return {
 			"NEW: a Getaway Chase after every escape, and Hot Streaks for solo thieves.",
 			"NEW: the Bank, the Golden Train, the Armored Truck, weekly challenges and Crews.",
 			"NEW: Rooftop Run, jump pads and a practice range right here in the Hub!",
+			"NEW: pets, trading, van paint jobs, Go Legendary — and a bonus for joining friends!",
 		},
 		nextUpdate = "2026-12-04T16:00:00Z",
 	},

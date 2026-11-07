@@ -24,6 +24,7 @@ local Shop = require(UI.Shop)
 local ProfileCard = require(UI.ProfileCard)
 local HubMenu = require(UI.HubMenu)
 local Story = require(UI.Story)
+local TradeUI = require(UI.Trade)
 
 local UIController = {} :: any
 local controllers: any
@@ -373,6 +374,18 @@ function UIController:Start()
 	Remotes.get("StoryScene").OnClientEvent:Connect(function(scene: any)
 		story:Play(scene)
 	end)
+	local trade = TradeUI.new(gui, function(name)
+		controllers.FeedbackController:Play(name)
+	end)
+	Remotes.get("TradeState").OnClientEvent:Connect(function(s: any)
+		if s then
+			hubMenu:Close()
+		end
+		trade:Show(s)
+	end)
+	Remotes.get("TradeAsk").OnClientEvent:Connect(function(data: any)
+		trade:Ask(data)
+	end)
 	Remotes.get("RaidState").OnClientEvent:Connect(function(data: any)
 		if not data then
 			return
@@ -494,7 +507,7 @@ function UIController:Start()
 		if processed then
 			return
 		end
-		if io.KeyCode == Enum.KeyCode.H and not self:IsInHeist() then
+		if (io.KeyCode == Enum.KeyCode.H or io.KeyCode == Enum.KeyCode.ButtonY) and not self:IsInHeist() then
 			if hubMenu:IsOpen() then
 				hubMenu:Close()
 			else

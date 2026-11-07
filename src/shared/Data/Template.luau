@@ -14,6 +14,8 @@ local HubFun = require(script.Parent.Parent.Logic.HubFun)
 local HotStreak = require(script.Parent.Parent.Logic.HotStreak)
 local SeasonPass = require(script.Parent.Parent.Logic.SeasonPass)
 local Raids = require(script.Parent.Parent.Logic.Raids)
+local Pets = require(script.Parent.Parent.Logic.Pets)
+local Trade = require(script.Parent.Parent.Logic.Trade)
 
 local Template = {}
 
@@ -64,7 +66,10 @@ export type Profile = {
 	titles: { [string]: boolean }, -- earned title texts
 	title: string, -- selected title ("" = rank name)
 	cosmetics: { [string]: boolean }, -- earned auras / trails
-	equipped: { Aura: string, Trail: string },
+	equipped: { Aura: string, Trail: string, Van: string },
+	pets: Pets.State, -- owned pets (with their XP) and the one following you
+	trade: Trade.Daily, -- trades today, cooldown, trade log
+	social: { friendDays: { [string]: number } }, -- friend-join bonus: friend userId → day paid
 	pity: number, -- heists in a row without Rare+ loot
 	weekly: { week: string, loot: number, tier: string },
 	codes: { [string]: boolean }, -- redeemed codes
@@ -123,7 +128,10 @@ function Template.new(now: number): Profile
 		titles = {},
 		title = "",
 		cosmetics = {},
-		equipped = { Aura = "", Trail = "" },
+		equipped = { Aura = "", Trail = "", Van = "" },
+		pets = Pets.new(),
+		trade = Trade.newDaily(),
+		social = { friendDays = {} },
 		pity = 0,
 		weekly = { week = "", loot = 0, tier = "" },
 		codes = {},

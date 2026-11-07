@@ -282,6 +282,10 @@ function FlexService:CashFactors(player: Player): { { label: string, mult: numbe
 	if inGroup[player] then
 		table.insert(out, { label = "Group", mult = 1 + Economy.GroupCashBonus })
 	end
+	local pet = services.PetService:Bonus(player)
+	if pet.cash > 0 then
+		table.insert(out, { label = "Pet", mult = 1 + pet.cash })
+	end
 	return out
 end
 
@@ -332,7 +336,30 @@ function FlexService:Start()
 			if a == "" or a == "@Weekly" or p.titles[a] then
 				p.title = a
 			end
-		elseif action == "equip" and (a == "Aura" or a == "Trail") and typeof(b) == "string" then
+		elseif action == "buy" and typeof(a) == "string" then
+			-- van paint jobs (cash only, cosmetic)
+			local def = Cosmetics.ById[a]
+			if def and def.price and not p.cosmetics[a] then
+				if services.EconomyService:SpendCash(player, def.price, "Cosmetic", "Cosmetic_" .. a) then
+					p.cosmetics[a] = true
+					p.equipped[def.kind] = a
+					services.HeistService:Toast(
+						player,
+						"New paint job: " .. def.name .. "!",
+						Color3.fromRGB(120, 255, 140)
+					)
+				else
+					services.HeistService:Toast(player, "Not enough cash.")
+				end
+			end
+		elseif action == "legendary" then
+			local ok, msg = services.ProgressionService:GoLegendary(player)
+			services.HeistService:Toast(
+				player,
+				msg,
+				if ok then Color3.fromRGB(255, 215, 60) else Color3.fromRGB(255, 170, 90)
+			)
+		elseif action == "equip" and (a == "Aura" or a == "Trail" or a == "Van") and typeof(b) == "string" then
 			local def = Cosmetics.ById[b]
 			if b == "" or (def and def.kind == a and p.cosmetics[b]) then
 				p.equipped[a] = b

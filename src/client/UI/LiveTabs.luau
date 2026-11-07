@@ -18,6 +18,8 @@ local Format = require(Shared.Util.Format)
 local TimeKeys = require(Shared.Util.TimeKeys)
 local Remotes = require(Shared.Remotes)
 local CrewsConfig = require(Shared.Config.Crews)
+local PetsConfig = require(Shared.Config.Pets)
+local PetsLogic = require(Shared.Logic.Pets)
 local Theme = require(script.Parent.Theme)
 
 local C = Theme.Colors
@@ -994,6 +996,120 @@ function LiveTabs.Raids(menu: any, list: Frame, _p: any, now: number)
 				end
 			)
 		end
+	end
+end
+
+-- ── Pets ────────────────────────────────────────────────────────────────
+
+function LiveTabs.Pets(menu: any, list: Frame, p: any, _now: number)
+	local order = 0
+	local function nextOrder(): number
+		order += 1
+		return order
+	end
+	local ps = p.pets or { owned = {}, equipped = "" }
+	local eq = PetsConfig.ById[ps.equipped]
+	heading(list, nextOrder(), "🐾 PETS — a sidekick that follows you and helps a bit")
+	if eq and ps.owned[ps.equipped] then
+		local rec = ps.owned[ps.equipped]
+		local b = PetsLogic.bonus(eq.id, rec.xp)
+		text(list, {
+			LayoutOrder = nextOrder(),
+			Size = UDim2.new(1, -8, 0, 44),
+			Text = string.format(
+				"Following you: %s %s · Level %d/%d · %s  (levels up every %d escapes)",
+				eq.icon,
+				eq.name,
+				PetsLogic.level(rec.xp),
+				PetsConfig.MaxLevel,
+				string.format("+%.1f%% cash, +%.1f%% XP", b.cash * 100, b.xp * 100),
+				PetsConfig.XpPerLevel
+			),
+		})
+	else
+		text(list, {
+			LayoutOrder = nextOrder(),
+			Size = UDim2.new(1, -8, 0, 24),
+			TextColor3 = C.TextDim,
+			Text = "No pet yet. Buy one below (no random eggs — you pick!) or earn one.",
+		})
+	end
+	for _, def in PetsConfig.List do
+		local rec = ps.owned[def.id]
+		local r = row(list, nextOrder(), 46)
+		local bonus = PetsLogic.bonus(def.id, if rec then rec.xp else 0)
+		local bonusText = {}
+		if bonus.cash > 0 then
+			table.insert(bonusText, string.format("+%.1f%% cash", bonus.cash * 100))
+		end
+		if bonus.xp > 0 then
+			table.insert(bonusText, string.format("+%.1f%% XP", bonus.xp * 100))
+		end
+		text(r, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -230, 1, 0),
+			Text = string.format(
+				"%s %s%s — %s%s",
+				def.icon,
+				def.name,
+				if rec then " (Lv " .. PetsLogic.level(rec.xp) .. ")" else "",
+				table.concat(bonusText, ", "),
+				if def.tradeable then "" else " · not tradeable"
+			),
+		})
+		local label: string, color: Color3, action: string? = "", C.Off, nil
+		if rec then
+			if ps.equipped == def.id then
+				label, color, action = "Following", C.Gold, "unequip"
+			else
+				label, color, action = "Equip", C.Accent, "equip"
+			end
+		elseif def.price then
+			local locked = (p.rank or 1) < (def.rank or 1) and (p.infamy or 0) == 0
+			label = if locked then "🔒 Rank " .. tostring(def.rank) else "Buy " .. Format.cash(def.price :: number)
+			color = if locked then C.Off else C.Good
+			action = if locked then nil else "buy"
+		else
+			label, color, action = def.source or "Earned", C.Off, nil
+		end
+		button(
+			r,
+			{
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(200, 34),
+				Text = label,
+				TextScaled = true,
+			},
+			color,
+			function()
+				if action == "buy" then
+					menu.playSound("CashSecured")
+					Remotes.get("RequestPet"):FireServer("buy", def.id)
+				elseif action == "equip" then
+					menu.playSound("UiClick")
+					Remotes.get("RequestPet"):FireServer("equip", def.id)
+				elseif action == "unequip" then
+					menu.playSound("UiClick")
+					Remotes.get("RequestPet"):FireServer("equip", "")
+				end
+			end
+		)
+	end
+	-- trading
+	heading(list, nextOrder(), "🤝 TRADING (rank 5+)")
+	text(list, {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, -8, 0, 44),
+		TextColor3 = C.TextDim,
+		Text = "Trade Rare+ trophies and pets with people in this server: Leaders tab → Trade. Both sides must press READY, then CONFIRM. Never trade for promises outside the game!",
+	})
+	for _, e in (p.trade and p.trade.log) or {} do
+		text(list, {
+			LayoutOrder = nextOrder(),
+			Size = UDim2.new(1, -8, 0, 22),
+			Text = string.format("With %s: gave %s · got %s", e.with, e.gave, e.got),
+		})
 	end
 end
 

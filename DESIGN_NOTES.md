@@ -95,6 +95,11 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D72 | **One shared Vault map; only the defense differs** (7 typed slots). | Data-driven (§16.3): new defenses are a config entry; no player-built geometry to validate or moderate. |
 | D73 | **Kid-friendly limits**: overflow ≤ 20% of uncollected (max $2,500), 8 h shield after *any* raid, rank 8+ only on both sides, no raiding crewmates, defenders paid when they catch a thief, a bot vault (the Copycats) always available. | PvP that never feels like losing your progress, and is fun from both sides. |
 | D74 | **Raid payout is exactly the loot secured** (no target/daily/streak multipliers, no Getaway Chase). | Amounts stay readable and match what the defender lost. |
+| D75 | **Pets are bought outright with cash or earned — never random, never Robux.** Small bonuses (≤10% base, ×2.35 at level 10). | §13: no paid randomness; pets give a bonus, so Robux can't buy them (the premium pass stays cosmetic-only). |
+| D76 | **Trading is in-server only**, trophies (Rare+) and tradeable pets, with ready → countdown → confirm, any change un-readies both, value warning, daily cap and cooldown. | Both saves are session-locked in this server, so the swap is atomic: no duplication and no half-trades. Kid-safe: no chat, no Robux, nothing outside the game. |
+| D77 | **Go Legendary keeps every unlock** (GetRank counts Legendary players as max rank for unlocks) and keeps cash/upgrades/pets. | A rebirth that feels like a reward, not a punishment; rank-ups and their rewards come again, plus +5% cash per Infamy. |
+| D78 | **Friend Bonus uses `Player.FollowUserId`** (you joined through a friend), paid once per friend per UTC day to both. | Rewards the #1 way players arrive (following a friend) without any invite tracking. |
+| D79 | **Default sounds are Roblox's built-in client sounds** (`rbxasset://sounds/...`). | They ship with every Roblox client, so the game isn't silent at launch; custom sounds replace them in config. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

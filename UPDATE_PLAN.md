@@ -16,7 +16,7 @@ Soft launch is after M7. Each milestone after that ships as an update; regular u
 - A new target every 2–3 weeks (built from data: a Layouts module + a Targets entry)
 - More crew members with quirks
 - Holiday events (Halloween "Haunted Mansion", winter "Toy Factory")
-- **Trading** with anti-scam safeguards (both-sides confirm, value warnings, trade cooldowns, logs)
+- **Trading v2**: cross-server trade requests, trading cosmetics that aren't limited
 
 ## Ideas parked while building
 

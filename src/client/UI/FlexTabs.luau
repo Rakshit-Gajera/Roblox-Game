@@ -137,23 +137,73 @@ function FlexTabs.Profile(menu: any, list: Frame, p: any, now: number)
 		Size = UDim2.new(1, -8, 0, 22),
 		TextColor3 = C.Gold,
 		Font = Theme.Font,
-		Text = "AURAS & TRAILS  (earned, never bought)",
+		Text = "AURAS, TRAILS & VAN PAINT  (earned — van paint can also be bought with cash)",
 	})
 	local cos = chipGrid(list, 4, 96)
 	for i, c in Cosmetics.List do
 		local have = p.cosmetics[c.id]
 		local equipped = p.equipped[c.kind] == c.id
+		local buyable = not have and c.price ~= nil
 		button(
 			cos,
-			{ LayoutOrder = i, Text = if have then c.name else "🔒 " .. c.source, TextScaled = true },
-			if equipped then C.Gold elseif have then C.Panel else C.Off,
+			{
+				LayoutOrder = i,
+				Text = if have
+					then c.name
+					elseif buyable then string.format("🛒 %s %s", c.name, Format.cash(c.price :: number))
+					else "🔒 " .. c.source,
+				TextScaled = true,
+			},
+			if equipped then C.Gold elseif have then C.Panel elseif buyable then C.Good else C.Off,
 			function()
 				if have then
 					menu.playSound("UiClick")
 					Remotes.get("RequestProfile"):FireServer("equip", c.kind, if equipped then "" else c.id)
+				elseif buyable then
+					menu.playSound("CashSecured")
+					Remotes.get("RequestProfile"):FireServer("buy", c.id)
 				end
 			end
 		)
+	end
+
+	-- prestige
+	if p.rank >= Ranks.MaxRank or (p.infamy or 0) > 0 then
+		local r = row(list, 4, 54)
+		r.LayoutOrder = 4
+		text(r, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -260, 1, 0),
+			Text = if p.rank >= Ranks.MaxRank
+				then "★ GO LEGENDARY: back to rank 1, keep everything, +5% cash forever, a ★ on your name (first time: the Legend Dragon pet)."
+				else string.format(
+					"★ Legendary — Infamy %d. Reach rank %d again to go even higher.",
+					p.infamy,
+					Ranks.MaxRank
+				),
+		})
+		if p.rank >= Ranks.MaxRank then
+			button(
+				r,
+				{
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -10, 0.5, 0),
+					Size = UDim2.fromOffset(230, 40),
+					Text = if menu.legendConfirm then "TAP AGAIN TO CONFIRM" else "★ GO LEGENDARY",
+				},
+				C.Gold,
+				function()
+					if menu.legendConfirm then
+						menu.legendConfirm = false
+						menu.playSound("CashSecured")
+						Remotes.get("RequestProfile"):FireServer("legendary")
+					else
+						menu.legendConfirm = true
+						menu:Render()
+					end
+				end
+			)
+		end
 	end
 
 	-- achievements
@@ -311,6 +361,20 @@ function FlexTabs.Leaders(menu: any, list: Frame, p: any, now: number)
 			order += 1
 			local r = row(list, order, 48)
 			text(r, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -220, 1, 0), Text = other.DisplayName })
+			button(
+				r,
+				{
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -180, 0.5, 0),
+					Size = UDim2.fromOffset(160, 36),
+					Text = "🤝 Trade",
+				},
+				C.Good,
+				function()
+					menu.playSound("UiClick")
+					Remotes.get("RequestTrade"):FireServer("ask", other.UserId)
+				end
+			)
 			button(
 				r,
 				{

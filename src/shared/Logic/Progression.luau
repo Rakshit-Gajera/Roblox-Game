@@ -78,6 +78,8 @@ function Progression.describeUnlock(id: string): string
 		return "Specialties (coming with co-op)"
 	elseif kind == "Prestige" then
 		return "Go Legendary (Infamy)"
+	elseif kind == "Pet" and value then
+		return "New pet: " .. (string.gsub(value, "(%l)(%u)", "%1 %2"))
 	elseif kind == "Cosmetic" and value then
 		return "Cosmetic: " .. (string.gsub(value, "(%l)(%u)", "%1 %2"))
 	end

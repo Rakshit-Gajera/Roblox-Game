@@ -649,7 +649,7 @@ function HubMenu.Render(self: any)
 	local card = Theme.panel({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(760, 540),
+		Size = UDim2.fromOffset(760, 580),
 		ZIndex = 41,
 		Parent = overlay,
 	})
@@ -683,6 +683,7 @@ function HubMenu.Render(self: any)
 		"Season",
 		"Hideout",
 		"Raids",
+		"Pets",
 		"Jobs",
 		"Crew",
 		"Profile",
@@ -692,8 +693,9 @@ function HubMenu.Render(self: any)
 	}
 	for i, name in tabs do
 		local b = Theme.button({
-			Position = UDim2.fromOffset(16 + math.floor((i - 1) * 60.5), 62),
-			Size = UDim2.fromOffset(58, 40),
+			-- two rows: 7 tabs on top, 6 below
+			Position = UDim2.fromOffset(16 + ((i - 1) % 7) * 104, 58 + math.floor((i - 1) / 7) * 42),
+			Size = UDim2.fromOffset(100, 38),
 			Text = name,
 			BackgroundColor3 = if self.tab == name then C.Accent else C.PanelLight,
 			ZIndex = 42,
@@ -706,8 +708,8 @@ function HubMenu.Render(self: any)
 		end)
 	end
 	local list = Create("ScrollingFrame", {
-		Position = UDim2.fromOffset(16, 112),
-		Size = UDim2.new(1, -32, 1, -128),
+		Position = UDim2.fromOffset(16, 148),
+		Size = UDim2.new(1, -32, 1, -164),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 8,

@@ -2,6 +2,15 @@
 
 Work through this before inviting real players. Items marked 👤 only you can do; the rest are already done in code but should be checked once in a published game.
 
+## 0. Already handled in code (production pass)
+
+- [x] Studio-only test helpers (`StudioStartInHub`, `StudioDemo`, `StudioPreview`) only work in Studio — live servers use the real FTUE, live clocks and season dates.
+- [x] Saves: session-locked, autosave every 60 s, saved on leave and server shutdown, versioned with migrations.
+- [x] Every client request is rate-limited and validated on the server; mini-games and the chase are replayed on the server.
+- [x] Cross-player money (likes, raids, crew chests) goes through inboxes/ledgers, never another player's save. Trades are atomic in one server.
+- [x] Default sounds (Roblox built-ins), touch + gamepad controls, gamepad Y opens the menu.
+- [x] Robux only buys cosmetics (premium Heist Pass); no paid randomness anywhere.
+
 ## 1. Publish and settings 👤
 
 - [ ] File → **Publish to Roblox** (or update the existing experience).
@@ -22,6 +31,8 @@ Work through this before inviting real players. Items marked 👤 only you can d
 ## 3. Play-check in the published game
 
 - [ ] A brand-new account: in the Corner Shop within ~5 s, the arrow guides, rank 2 + Donut after the first run, the SHOP pulses.
+- [ ] Two accounts: trade a trophy, then rejoin both — the trade is still there (saved).
+- [ ] Join a friend from their profile → Friend Bonus for both.
 - [ ] Rejoin: cash, rank, upgrades, trophies, contracts and crew jobs are still there (saving works).
 - [ ] Join from two devices quickly (server hop): no lost progress (session locking).
 - [ ] Phone: touch buttons, mini-games, menus readable (Studio → Test → Device emulator too).

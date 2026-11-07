@@ -136,6 +136,8 @@ function DataService:Changed(player: Player)
 		title = d.title,
 		cosmetics = d.cosmetics,
 		equipped = d.equipped,
+		pets = d.pets,
+		trade = { log = d.trade.log },
 		weekly = d.weekly,
 		likes = d.likes,
 		pity = d.pity,

@@ -22,6 +22,7 @@ local Create = require(Shared.Util.Create)
 local Remotes = require(Shared.Remotes)
 local Chase = require(Shared.Logic.Chase)
 local ChaseConfig = require(Shared.Config.Chase)
+local Cosmetics = require(Shared.Config.Cosmetics)
 
 local ChaseController = {} :: any
 local controllers: any
@@ -283,7 +284,9 @@ local function run(heistId: number, seed: number)
 	local ui = controllers.UIController
 	local course = Chase.generate(seed, ChaseConfig)
 	local scene, objects = buildScene(course)
-	local van = car(scene, Color3.fromRGB(70, 200, 190), false)
+	local profile = ui:GetProfile()
+	local paint = profile and profile.equipped and Cosmetics.ById[profile.equipped.Van or ""]
+	local van = car(scene, if paint then paint.color else Color3.fromRGB(70, 200, 190), false)
 	local chasers = { car(scene, Color3.fromRGB(30, 50, 120), true), car(scene, Color3.fromRGB(30, 50, 120), true) }
 	local hud, hudLabel = buildHud()
 	local camera = Workspace.CurrentCamera

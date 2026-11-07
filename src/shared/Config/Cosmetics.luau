@@ -6,12 +6,13 @@
 
 export type CosmeticDef = {
 	id: string,
-	kind: "Aura" | "Trail",
+	kind: "Aura" | "Trail" | "Van", -- Van = your getaway van's paint (in heists and the chase)
 	name: string,
 	color: Color3,
 	source: string,
 	limited: string?, -- season id: only obtainable during that season
 	premium: boolean?, -- premium Heist Pass (Robux), cosmetic only
+	price: number?, -- can be bought with in-game cash (van paint jobs)
 }
 
 local List: { CosmeticDef } = {
@@ -70,6 +71,46 @@ local List: { CosmeticDef } = {
 		name = "Master Thief Aura",
 		color = Color3.fromRGB(120, 255, 200),
 		source = "Reach rank 27",
+	},
+	-- Van paint jobs: buy some with cash, earn the rest
+	{
+		id = "VanMidnight",
+		kind = "Van",
+		name = "Midnight Van",
+		color = Color3.fromRGB(30, 30, 45),
+		source = "Paint shop",
+		price = 3000,
+	},
+	{
+		id = "VanCandy",
+		kind = "Van",
+		name = "Candy Van",
+		color = Color3.fromRGB(255, 120, 190),
+		source = "Paint shop",
+		price = 3000,
+	},
+	{
+		id = "VanLime",
+		kind = "Van",
+		name = "Zesty Lime Van",
+		color = Color3.fromRGB(150, 230, 60),
+		source = "Paint shop",
+		price = 5000,
+	},
+	{
+		id = "VanFlame",
+		kind = "Van",
+		name = "Flame Van",
+		color = Color3.fromRGB(255, 90, 30),
+		source = "Reach rank 20",
+	},
+	{
+		id = "VanGold",
+		kind = "Van",
+		name = "Golden Getaway",
+		color = Color3.fromRGB(255, 200, 40),
+		source = "Heist Pass tier 35 (Season 1)",
+		limited = "S1",
 	},
 	-- Season 1: The Golden Vault (limited: they never come back after the season)
 	{
