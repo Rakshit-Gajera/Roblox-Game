@@ -41,7 +41,7 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 
 - [ ] Create the **Premium Heist Pass** game pass (Creator Dashboard → your experience → Monetization → Passes). Suggested price ~199 Robux; describe it as **cosmetics only**. Paste its id into `premiumGamePassId` in `src/shared/Config/Season.luau`.
 - [ ] Check the season dates in `Config/Season.luau` (`starts` / `ends`, UTC) fit your publishing plan.
-- [ ] Before publishing a live game, set `StudioPreview` stays `true` is fine (it only affects Studio).
+- [ ] `StudioPreview = true` only affects Studio (season always on, all chapters open). Live servers always use the real dates.
 - [ ] (Optional) Experience notifications: the opt-in button works once your experience is eligible; *sending* "new chapter" notifications needs an Open Cloud API key and a notification template on the Creator Dashboard. Tell me when it's set up and I'll add the sender.
 
 ## Later
