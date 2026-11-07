@@ -157,6 +157,9 @@ function LootService:SpawnLoot(heist: any)
 			continue
 		end
 		local value = math.floor(item.value * heist.scaling.lootMult + 0.5)
+		if item.id == "VaultOverflow" and heist.raid then
+			value = heist.raid.take -- the defender's overflow, decided when the raid started
+		end
 		local entry = { id = item.id, name = item.name, rarity = item.rarity, value = value, weight = item.weight }
 		self:PlaceItem(heist, entry, spot.pos, spot.locked)
 		total += value

@@ -84,6 +84,10 @@ function HideoutService:Collect(player: Player)
 	end
 	services.EconomyService:AddCash(player, amount, "Hideout", "TrophyHall")
 	services.HeistService:Toast(player, "Trophy Hall earnings: " .. Format.cash(amount), GOOD)
+	-- collecting empties your vault overflow: tell raiders right away (M11)
+	task.spawn(function()
+		services.RaidService:Publish(player)
+	end)
 end
 
 function HideoutService:Upgrade(player: Player, room: string)

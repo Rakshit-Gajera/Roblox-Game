@@ -159,6 +159,18 @@ Loot spots and typical values. A spot rolls a rarity first (weights below × the
 | Story | 12 contracts ($200–600 each) + 6 chapter rewards ($500–2,000) |
 | Golden Vault | rank 4, cash ×1.4 (Bank layout, Bank loot) |
 
+## Hideout Raids (M11)
+
+| | |
+|---|---|
+| Unlock | rank 8 (raid and be raided) |
+| Take | 20% of uncollected Trophy Hall earnings, max $2,500, min $100 to be listed |
+| Shield | 8 h after any raid on you |
+| Defenses | Laser Grid $1,200 · Alarm Mat $600 · Sticky Floor $800 · Dave's Post $1,500 · Biscuit's Kennel $3,000 (rank 12) · Sharp's Post $5,000 (rank 16); max 3 posts |
+| Defend reward | $200 + 60 XP when your defenses catch a thief |
+| Copycats' vault | $150 + $25 × rank (max $2,500), every 30 min |
+| Cooldown | 2 min between your raids; matchmaking within 10 ranks (revenge: any) |
+
 ## Daily modifiers (cash ×)
 
 Lights Out 1.2 · Slippery Floors 1.15 · Butterfingers 1.15 · Double Trouble 1.0 (but every loot spot, each worth ×1.5) · Tiny Thieves 1.1 · Dog Day 1.25 · Speed Run 1.0 (+50% with the Speedy star).

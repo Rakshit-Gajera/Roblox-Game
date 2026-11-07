@@ -23,6 +23,7 @@ export type TargetDef = {
 	guards: { string },
 	blurb: string,
 	eventOnly: boolean?, -- only reachable through a live event (not a Hub van, not Hot Target)
+	raidOnly: boolean?, -- Hideout Raids (M11): only started by RaidService
 	season: string?, -- only open during this season (Config/Season); limited reskin
 	reskin: any?, -- recolour the layout: { wall, floor, material, sign } (M10)
 }
@@ -119,6 +120,22 @@ local List: { TargetDef } = {
 		cashMultiplier = 1.4,
 		guards = { "SergeantSharp", "DonutDave", "Snooze" },
 		blurb = "Season 1 only: the Fox's big job. Gold walls, gold floors, gold everything.",
+	},
+	{
+		id = "Raid",
+		displayName = "Hideout Raid",
+		tier = 3,
+		requiredRank = 8,
+		enabled = true,
+		eventOnly = true, -- never a Hub van, Hot Target or recap button
+		raidOnly = true,
+		layout = "Vault",
+		parTime = 180,
+		escapeTime = 45,
+		lootTargetRatio = 0.6,
+		cashMultiplier = 1,
+		guards = { "Snooze" },
+		blurb = "Someone's hideout vault. Get the overflow out of the safe!",
 	},
 	{
 		id = "Casino",

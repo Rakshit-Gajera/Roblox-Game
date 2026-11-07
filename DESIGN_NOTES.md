@@ -90,6 +90,11 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D67 | **The Golden Vault is the Bank layout recoloured** (`target.reskin`) and gated by `target.season`, rank 4. | "Limited target reskin" with zero new map work; a lower rank so most players can join the finale. |
 | D68 | **Story Copycats reuse the Copycat thief** from random events, spawned while that chapter's contract is open. | The rival crew feels present in play, not just in dialogue. |
 | D69 | **Chapters unlock by date (one per week)**; Studio preview opens all of them. | "Always a reason to come back next week" (§9) and still fully testable today. |
+| D70 | **Raids use a public vault snapshot per player** (`RaidVaults_v1`, written by the owner, and by raiders only via UpdateAsync claim/finish) plus a pool OrderedDataStore for matchmaking. | Async PvP without ever touching another player's session-locked profile (§14.5); the lease makes raids exclusive. |
+| D71 | **The defender's loss arrives as an inbox message** applied by their own session, and is capped at what's actually uncollected; the raider's take is paid from what they secured. | The ledger rule from §14.5; a stale snapshot can at worst mint a little cash, never take a player's wallet. |
+| D72 | **One shared Vault map; only the defense differs** (7 typed slots). | Data-driven (§16.3): new defenses are a config entry; no player-built geometry to validate or moderate. |
+| D73 | **Kid-friendly limits**: overflow ≤ 20% of uncollected (max $2,500), 8 h shield after *any* raid, rank 8+ only on both sides, no raiding crewmates, defenders paid when they catch a thief, a bot vault (the Copycats) always available. | PvP that never feels like losing your progress, and is fun from both sides. |
+| D74 | **Raid payout is exactly the loot secured** (no target/daily/streak multipliers, no Getaway Chase). | Amounts stay readable and match what the defender lost. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

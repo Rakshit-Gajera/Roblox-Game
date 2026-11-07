@@ -682,6 +682,7 @@ function HubMenu.Render(self: any)
 		"Weekly",
 		"Season",
 		"Hideout",
+		"Raids",
 		"Jobs",
 		"Crew",
 		"Profile",
@@ -691,8 +692,8 @@ function HubMenu.Render(self: any)
 	}
 	for i, name in tabs do
 		local b = Theme.button({
-			Position = UDim2.fromOffset(16 + (i - 1) * 66, 62),
-			Size = UDim2.fromOffset(63, 40),
+			Position = UDim2.fromOffset(16 + math.floor((i - 1) * 60.5), 62),
+			Size = UDim2.fromOffset(58, 40),
 			Text = name,
 			BackgroundColor3 = if self.tab == name then C.Accent else C.PanelLight,
 			ZIndex = 42,

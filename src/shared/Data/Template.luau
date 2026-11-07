@@ -13,6 +13,7 @@ local Weekly = require(script.Parent.Parent.Logic.Weekly)
 local HubFun = require(script.Parent.Parent.Logic.HubFun)
 local HotStreak = require(script.Parent.Parent.Logic.HotStreak)
 local SeasonPass = require(script.Parent.Parent.Logic.SeasonPass)
+local Raids = require(script.Parent.Parent.Logic.Raids)
 
 local Template = {}
 
@@ -74,6 +75,7 @@ export type Profile = {
 	crewChest: { week: string, goals: number }, -- crew chest goals already paid to you
 	hubFun: HubFun.State, -- Rooftop Run best/daily, practice bests
 	streak: HotStreak.State, -- Hot Streak pot not banked yet (M9)
+	raid: Raids.State, -- Hideout Raids: defenses, shield, raid log (M11)
 	season: SeasonPass.State, -- Heist Pass + story progress for the current season (M10)
 	likes: number, -- hideout likes received
 	likesGiven: { [string]: number }, -- userId → day number liked (one like per hideout per day)
@@ -132,6 +134,7 @@ function Template.new(now: number): Profile
 		hubFun = HubFun.new(),
 		streak = HotStreak.new(),
 		season = SeasonPass.new(""),
+		raid = Raids.new(),
 		likes = 0,
 		likesGiven = {},
 		funnel = {},

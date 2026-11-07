@@ -44,6 +44,10 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 - [ ] `StudioPreview = true` only affects Studio (season always on, all chapters open). Live servers always use the real dates.
 - [ ] (Optional) Experience notifications: the opt-in button works once your experience is eligible; *sending* "new chapter" notifications needs an Open Cloud API key and a notification template on the Creator Dashboard. Tell me when it's set up and I'll add the sender.
 
+## M11 — playtest
+
+- [ ] PROGRESS.md → **M11 Try it now** (Copycats raid, a 2-player raid, revenge). Raids need **published** DataStores to work across servers; in Studio they work within one server.
+
 ## Later
 
 - [ ] Set up Roblox experience notifications (M10), if available to your account.

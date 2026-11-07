@@ -76,6 +76,7 @@ export type Run = {
 	withFriends: boolean, -- playing with a Roblox friend → +10% XP
 	inJailbreak: boolean,
 	gadgetCooldown: { [string]: number },
+	trapSlow: number?, -- standing in a raid's sticky floor (RaidService)
 	heavyMult: number?, -- pushing a cart / carrying a statue (MuseumService)
 }
 
@@ -218,6 +219,7 @@ function HeistService:ApplySpeed(run: Run)
 		else HeistConfig.Movement.WalkSpeed
 	hum.WalkSpeed = base
 		* (run.heavyMult or 1)
+		* (run.trapSlow or 1)
 		* run.speedMult
 		* Bag.speedMultiplier(run.bag, HeistConfig.Movement.MaxBagSlowdown * run.perks.slowdownMult)
 end
@@ -730,6 +732,9 @@ local function available(target: any): boolean
 	if target.eventOnly then
 		return services.LiveEventService:IsTargetOpen(target.id)
 	end
+	if target.raidOnly then
+		return false -- raids start only through RaidService (StartGroup with opts.raid)
+	end
 	if target.season then
 		return services.SeasonService:IsActive(target.season)
 	end
@@ -738,9 +743,10 @@ end
 
 --- Start a heist. `opts.bigScore` (a Config/Weekly BigScoreDef) turns it into the Weekly Big Score:
 --- that week's forced modifier, a bigger payout and its own board.
-function HeistService:StartHeist(players: { Player }, targetId: string, opts: { bigScore: any? }?)
+function HeistService:StartHeist(players: { Player }, targetId: string, opts: { bigScore: any?, raid: any? }?)
 	local target = Targets.ById[targetId]
 	assert(target and target.enabled, "Target not available: " .. targetId)
+	local raid = opts and opts.raid -- Hideout Raid (M11): the defender's vault
 	local bigScore = opts and opts.bigScore
 
 	nextHeistId += 1
@@ -784,6 +790,13 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 	local layoutModule = Shared.Layouts:FindFirstChild(target.layout) :: ModuleScript
 	local layout = require(layoutModule) :: any
 	local variant = if ftue then layout.Variants[1] else layout.Variants[rng:NextInteger(1, #layout.Variants)]
+	if raid then
+		-- the defender's lasers, mats, goo and guard posts
+		variant = services.RaidService:Fortify(variant, raid)
+		for _, g in raid.postGuards or {} do
+			table.insert(guardTypes, g)
+		end
+	end
 	if ftue then
 		scaling.lootMult *= 1.3
 	end
@@ -813,6 +826,7 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 		variantName = resolved.name,
 		ftue = ftue,
 		bigScore = bigScore,
+		raid = raid,
 		keycardGuard = resolved.keycardGuard, -- Bank: this guard carries the vault keycard
 		keycard = false,
 		built = built,
@@ -870,6 +884,9 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 	services.CameraService:Spawn(heist)
 	services.ObjectiveService:WireHeist(heist)
 	services.MuseumService:Setup(heist, resolved) -- lasers, statues, carts (if the layout has any)
+	if raid then
+		services.RaidService:Setup(heist, resolved)
+	end
 	services.EventService:Schedule(heist)
 
 	-- wire up interactables
@@ -936,7 +953,9 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 		session.starting = false
 		session.heist = heist
 		session.heistsPlayed += 1
-		session.lastTarget = target.id
+		if not target.raidOnly then
+			session.lastTarget = target.id
+		end
 		services.HubFunService:CancelRun(player)
 		local run = newRun(player)
 		heist.runs[player] = run
@@ -969,8 +988,9 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 	end
 
 	self:Event(heist, "HeistStarted", {
-		targetName = if bigScore
-			then "BIG SCORE: " .. bigScore.name
+		targetName = if raid
+			then "RAID: " .. raid.name .. "'s vault"
+			elseif bigScore then "BIG SCORE: " .. bigScore.name
 			elseif streakMult then string.format("🔥 HOT STREAK ×%.1f — %s", streakMult, target.displayName)
 			else target.displayName,
 		variantName = resolved.name,
@@ -1058,7 +1078,14 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 		modifierMult *= 1 + effects.speedyBonus
 	end
 	-- each player's payout: shared factors + their own Infamy and target Mastery bonus
-	local function payoutFor(player: Player)
+	local function payoutFor(player: Player): any
+		if heist.raid then
+			-- raids pay exactly what you got out (no multipliers: it's someone's overflow)
+			local total = if success
+				then heist.securedValue
+				else math.floor(heist.securedValue * Economy.FailedHeistSecuredPayoutRatio)
+			return { total = total, factors = { { label = "Raid on " .. heist.raid.name, mult = 1 } } }
+		end
 		local result = Payout.compute({
 			baseLoot = base,
 			targetMultiplier = heist.target.cashMultiplier,
@@ -1214,7 +1241,7 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			-- weekly-only stats (M8)
 			bigScore = if success and heist.bigScore then 1 else 0,
 			bankEscapes = if success and heist.target.id == "Bank" then 1 else 0,
-			liveEvents = if heist.target.eventOnly then 1 else 0,
+			liveEvents = if heist.target.eventOnly and not heist.target.raidOnly then 1 else 0,
 			-- story-only stats (M10)
 			perfect = if success and grade.stars == 3 then 1 else 0,
 			chaseClean = if success
@@ -1276,6 +1303,9 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			hum.WalkSpeed = HeistConfig.Movement.WalkSpeed
 		end
 		Net.fire(player, "ShowRecap", recap)
+		if heist.raid then
+			services.RaidService:OnRaidEnd(heist, player, success, run)
+		end
 
 		services.TelemetryService:Custom(player, "HeistResult", grade.stars, {
 			heist.target.id,
@@ -1406,6 +1436,7 @@ function HeistService:Step(dt: number)
 		end
 		-- every frame, so pushed carts and carried statues move smoothly
 		services.MuseumService:Step(heist)
+		services.RaidService:Step(heist)
 		if heist.ended then
 			continue
 		end
@@ -1592,9 +1623,14 @@ function HeistService:IsFree(player: Player): boolean
 end
 
 --- Start one heist for a group (party or quick-match pad). Skips anyone busy or under-ranked.
-function HeistService:StartGroup(players: { Player }, targetId: string, opts: { bigScore: any?, keepStreak: boolean? }?)
+function HeistService:StartGroup(
+	players: { Player },
+	targetId: string,
+	opts: { bigScore: any?, keepStreak: boolean?, raid: any? }?
+)
 	local target = Targets.ById[targetId]
-	if not available(target) then
+	local isRaid = opts ~= nil and opts.raid ~= nil and target ~= nil and target.raidOnly == true
+	if not available(target) and not isRaid then
 		return
 	end
 	local group = {}

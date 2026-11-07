@@ -42,7 +42,7 @@ end
 
 --- Should this heist get a chase? (not the very first heist: keep the FTUE short)
 function GetawayService:ShouldChase(heist: any): boolean
-	return ChaseConfig.Enabled and not heist.ftue
+	return ChaseConfig.Enabled and not heist.ftue and not heist.raid
 end
 
 --- Start the chase for the escaped players; `done` runs once when everyone answered or time ran out.

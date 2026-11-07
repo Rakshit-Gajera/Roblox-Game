@@ -331,6 +331,8 @@ function UIController:Start()
 	Remotes.get("OpenUI").OnClientEvent:Connect(function(name: string)
 		if name == "Shop" then
 			self:OpenShop()
+		elseif name == "Raids" then
+			self:OpenHubMenu("Raids")
 		elseif name == "HubMenu" then
 			self:OpenHubMenu()
 		elseif name == "Codes" then
@@ -370,6 +372,15 @@ function UIController:Start()
 	end)
 	Remotes.get("StoryScene").OnClientEvent:Connect(function(scene: any)
 		story:Play(scene)
+	end)
+	Remotes.get("RaidState").OnClientEvent:Connect(function(data: any)
+		if not data then
+			return
+		end
+		hubMenu.raid = { data = data, at = hubMenu.serverNow() }
+		if hubMenu:IsOpen() and hubMenu.tab == "Raids" then
+			hubMenu:Render()
+		end
 	end)
 	Remotes.get("SeasonState").OnClientEvent:Connect(function(data: any)
 		hubMenu.season = { data = data, at = hubMenu.serverNow() }

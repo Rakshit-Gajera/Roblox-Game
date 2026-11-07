@@ -1,6 +1,7 @@
 --!strict
 --[[
 	LiveTabs — the M8 tabs of the Hideout & Daily menu (prompt §9, §10):
+	  Raids    your vault defenses, raid someone, the Copycats, raid log + Get Revenge (M11)
 	  Season   Heist Pass (free + premium), story chapters with The Fox, the season board (M10)
 	  Weekly   5 weekly challenges, this week's Big Score (+ its board), live event clocks, boosts
 	  Crew     your player crew: chest goals, members, invites, the crew board — or create one
@@ -742,6 +743,258 @@ function LiveTabs.Season(menu: any, list: Frame, _p: any, now: number)
 			askNotifications(menu)
 		end
 	)
+end
+
+-- ── Raids (M11) ─────────────────────────────────────────────────────────
+
+local RAID_RED = Color3.fromRGB(255, 110, 110)
+
+local function raidAct(menu: any, ...: any)
+	menu.playSound("UiClick")
+	Remotes.get("RequestRaid"):FireServer(...)
+end
+
+local SLOT_LABEL = {
+	door1 = "Left vault door",
+	door2 = "Right vault door",
+	floor1 = "Hall floor",
+	floor2 = "Vault floor",
+	post1 = "Vault, left corner",
+	post2 = "Vault, right corner",
+	post3 = "Hall entrance",
+}
+
+function LiveTabs.Raids(menu: any, list: Frame, _p: any, now: number)
+	local entry = menu.raid
+	if not entry or now - entry.at > 15 then
+		if not menu.raidAsked or now - menu.raidAsked > 5 then
+			menu.raidAsked = now
+			Remotes.get("RequestRaid"):FireServer("state")
+		end
+	end
+	if not entry then
+		text(list, { LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 30), Text = "Loading your vault..." })
+		return
+	end
+	local s = entry.data
+	local since = now - entry.at
+	local order = 0
+	local function nextOrder(): number
+		order += 1
+		return order
+	end
+	if s.rank < s.unlockRank then
+		heading(list, nextOrder(), "🛡 HIDEOUT RAIDS", RAID_RED)
+		text(list, {
+			LayoutOrder = nextOrder(),
+			Size = UDim2.new(1, -8, 0, 70),
+			Text = string.format(
+				"Unlocks at rank %d. Then you can build traps and guard posts in your vault, and raid other players' vaults for their overflow (never their wallet). Until then nobody can raid you.",
+				s.unlockRank
+			),
+		})
+		return
+	end
+
+	-- your vault
+	local shield = math.max(0, s.shieldIn - since)
+	heading(list, nextOrder(), "🛡 YOUR VAULT", RAID_RED)
+	text(list, {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, -8, 0, 44),
+		Text = string.format(
+			"Raiders can take up to %s (20%% of your %s uncollected Trophy Hall earnings — collect to keep it safe).  %s",
+			Format.cash(s.overflow),
+			Format.cash(s.storage),
+			if shield > 0 then "🛡 Shield: " .. TimeKeys.formatDuration(shield) else "No shield."
+		),
+	})
+	text(list, {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, -8, 0, 22),
+		TextColor3 = C.TextDim,
+		Text = string.format(
+			"Raided %d times · thieves caught %d · you stole %s in total",
+			s.stats.raided,
+			s.stats.defended,
+			Format.cash(s.stats.stolen)
+		),
+	})
+
+	-- raid someone
+	heading(list, nextOrder(), "RAID")
+	local find = row(list, nextOrder(), 50)
+	local cooldown = math.max(0, s.cooldownIn - since)
+	button(
+		find,
+		{
+			Position = UDim2.fromOffset(10, 7),
+			Size = UDim2.new(0.5, -15, 0, 36),
+			Text = if cooldown > 0
+				then string.format("Ready in %d s", math.ceil(cooldown))
+				else "🔍 Find a vault to raid",
+		},
+		if cooldown > 0 then C.Off else C.Accent,
+		function()
+			if cooldown <= 0 then
+				raidAct(menu, "find")
+			end
+		end
+	)
+	local cc = math.max(0, s.copycatsIn - since)
+	button(
+		find,
+		{
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 7),
+			Size = UDim2.new(0.5, -15, 0, 36),
+			Text = if cc > 0
+				then "🐱 Copycats back in " .. TimeKeys.formatDuration(cc)
+				else "🐱 Raid the Copycats (" .. Format.cash(s.copycatsTake) .. ")",
+		},
+		if cc > 0 then C.Off else C.Good,
+		function()
+			if cc <= 0 then
+				raidAct(menu, "copycats")
+				menu:Close()
+			end
+		end
+	)
+	if s.offer then
+		local o = s.offer
+		local r = row(list, nextOrder(), 56)
+		text(r, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -200, 1, 0),
+			Text = string.format(
+				"🎯 %s (rank %d) · up to %s in the safe · %d defense%s",
+				o.name,
+				o.rank,
+				Format.cash(o.take),
+				o.defenses,
+				if o.defenses == 1 then "" else "s"
+			),
+		})
+		button(
+			r,
+			{
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(160, 40),
+				Text = "RAID!",
+			},
+			RAID_RED,
+			function()
+				raidAct(menu, "raid", o.userId)
+				menu:Close()
+			end
+		)
+	end
+
+	-- defense slots
+	heading(list, nextOrder(), "DEFENSES — tap a slot to cycle through what you own")
+	local byId = {}
+	for _, it in s.items do
+		byId[it.id] = it
+	end
+	for _, slot in s.slots do
+		local r = row(list, nextOrder(), 40)
+		local current = byId[slot.item]
+		text(r, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -220, 1, 0),
+			Text = string.format(
+				"%s (%s): %s",
+				SLOT_LABEL[slot.id] or slot.id,
+				slot.kind,
+				if current then current.icon .. " " .. current.name else "— empty —"
+			),
+		})
+		button(
+			r,
+			{
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(180, 30),
+				Text = "Change ▶",
+			},
+			C.Accent,
+			function()
+				local options = { "" }
+				for _, it in s.items do
+					if it.owned > 0 and table.find(it.slots, slot.kind) then
+						table.insert(options, it.id)
+					end
+				end
+				local i = table.find(options, slot.item) or 1
+				raidAct(menu, "place", slot.id, options[i % #options + 1])
+			end
+		)
+	end
+
+	-- shop
+	heading(list, nextOrder(), "BUY DEFENSES")
+	for _, it in s.items do
+		local r = row(list, nextOrder(), 44)
+		local locked = s.rank < it.rank
+		text(r, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -220, 1, 0),
+			TextColor3 = if locked then C.TextDim else C.Text,
+			Text = string.format("%s %s (own %d) — %s", it.icon, it.name, it.owned, it.blurb),
+		})
+		button(
+			r,
+			{
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(180, 32),
+				Text = if locked then "🔒 Rank " .. it.rank else "Buy " .. Format.cash(it.cost),
+			},
+			if locked then C.Off else C.Good,
+			function()
+				if not locked then
+					raidAct(menu, "buy", it.id)
+				end
+			end
+		)
+	end
+
+	-- raid log
+	heading(list, nextOrder(), "RAID LOG")
+	if #s.log == 0 then
+		text(list, {
+			LayoutOrder = nextOrder(),
+			Size = UDim2.new(1, -8, 0, 22),
+			TextColor3 = C.TextDim,
+			Text = "Nothing yet.",
+		})
+	end
+	for i, e in s.log do
+		local r = row(list, nextOrder(), 40)
+		text(r, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -200, 1, 0),
+			TextColor3 = if e.outgoing then C.Text else RAID_RED,
+			Text = string.format("%s  (%s ago)", e.text, TimeKeys.formatDuration(math.max(0, now - e.at))),
+		})
+		if e.revenge and not e.outgoing and e.userId ~= 0 then
+			button(
+				r,
+				{
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -10, 0.5, 0),
+					Size = UDim2.fromOffset(170, 30),
+					Text = "⚔ Get Revenge",
+				},
+				RAID_RED,
+				function()
+					raidAct(menu, "revenge", i)
+					menu:Close()
+				end
+			)
+		end
+	end
 end
 
 return LiveTabs

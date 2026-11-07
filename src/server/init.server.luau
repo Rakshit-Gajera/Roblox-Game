@@ -38,6 +38,7 @@ local ORDER = {
 	"PartyService",
 	"GetawayService",
 	"HotStreakService",
+	"RaidService",
 	"HeistService",
 }
 

@@ -168,6 +168,8 @@ local Items: { LootItemDef } = {
 		weight = 2,
 		tags = { "train" },
 	},
+	-- Hideout Raids (M11): the vault overflow. Its value is set by the raid, not rolled.
+	{ id = "VaultOverflow", name = "Vault Overflow", rarity = "Common", value = 100, weight = 2, tags = { "raid" } },
 	-- Museum (M9). "statue" items are HEAVY: they're never in a bag — carry them with a friend
 	-- or a cart (MuseumService). They're placed by the layout, not rolled.
 	{ id = "TinyPainting", name = "Tiny Painting", rarity = "Common", value = 140, weight = 1, tags = { "exhibit" } },

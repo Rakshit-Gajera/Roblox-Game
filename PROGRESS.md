@@ -17,7 +17,30 @@
 | Hub update (fun in the plaza) | ✅ Done |
 | M9 — Getaway Chase, Hot Streak, Museum | ✅ Done |
 | M10 — Season 1: The Golden Vault | ✅ Done |
-| M11 — Hideout Raids (async PvP) | Next |
+| M11 — Hideout Raids (async PvP) | ✅ Done — all milestones M0–M11 complete |
+
+## M11 — What's new
+
+- **Hideout Raids** (rank 8+): H → **Raids**, or the red **🛡 HIDEOUT RAIDS** kiosk in the Hub (south-west, by the bench).
+- **Your vault** has 7 defense slots: 2 doors, 2 floors and 3 guard-post corners. Buy defenses once with cash, then place and swap them for free:
+  - 🔴 **Laser Grid** (doors) — blinking beams; touching one sets off the alarm.
+  - 🚨 **Alarm Mat** — every guard comes running.
+  - 🟢 **Sticky Floor** — thieves move at half speed.
+  - 🍩 **Donut Dave's Post**, 🐶 **Biscuit's Kennel** (rank 12), 🔦 **Sergeant Sharp's Post** (rank 16) — extra guards (max 3).
+- **Raiding**: "Find a vault" picks a random player's vault near your rank. You see their name, rank, how much is in the safe and how many defenses they have, then press **RAID!** You break into a copy of their vault with *their* defenses, crack the safe and get the **Vault Overflow** to the van.
+- **Fair limits**: a raid can only take the **vault overflow** — at most **20% of the defender's uncollected Trophy Hall earnings**, max $2,500 — never wallet cash. Collecting your earnings keeps them safe. After any raid on you: an **8-hour shield**. Crewmates can't raid each other; raids are solo; 2-minute cooldown.
+- **Defending pays**: if your defenses catch the thief, you get **$200 + 60 XP**.
+- **Raid log** with **⚔ Get Revenge** (raid them back, any rank gap; their shield still counts).
+- **The Copycats' hideout**: a bot vault you can raid every 30 minutes — always available, also in Studio.
+- Safe by design: the defender's loss travels through their **inbox** (the ledger, §14.5) and is applied by their own session; a raid locks the vault with an UpdateAsync lease so two raids can't happen at once.
+- 8 new tests (defense rules, overflow cap, matchmaking checks, lease and shield, losses never exceed storage, log): **156 total**.
+
+## M11 — Try it now
+
+- [ ] Raids need rank 8: to try now, temporarily set `UnlockRank = 1` in `src/shared/Config/Raids.luau` and give yourself cash with a code (put it back after!).
+- [ ] H → **Raids** → buy an Alarm Mat and a Sticky Floor → **Change ▶** on a slot to place them.
+- [ ] **🐱 Raid the Copycats**: their vault has an alarm mat, goo and Donut Dave. Crack the safe, take the Vault Overflow to the van.
+- [ ] With 2 players (Test → Clients and Servers, both rank 8+ with some Trophy Hall earnings uncollected): player 1 places defenses, player 2 presses **Find a vault** → **RAID!** Afterwards player 1 sees a 🛡 toast, the raid log entry and **Get Revenge**.
 
 ## M10 — What's new
 
@@ -328,6 +351,8 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 - Crew invites only reach players **in the same server** (v1). Crew chest numbers sync every 60 seconds, so a goal may pay out a minute after the heist.
 - The Armored Truck appears and disappears instantly (no driving animation yet).
 - Hot Streak is solo-only for now; co-op heists pay out straight away.
+- Raid snapshots refresh every 3 minutes (and when you collect or change defenses), so a raider can occasionally see a slightly old overflow. The defender never loses more than they really have uncollected.
+- In a raid, which guard walks which patrol (hall loop or a guard post) is shuffled.
 - Statues and carts are moved by the server, so on a laggy connection they can trail slightly behind your character.
 
 - **Slippery Floors** makes the floors look icy, but Roblox characters may barely slide. If it doesn't feel slippery we'll make it a stronger effect.
@@ -338,4 +363,5 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Next steps
 
-- Publish the update (M8 + Hub + M9 + M10). Create the Premium Heist Pass game pass first (HUMAN_TODO). Then **M11 — Hideout Raids**.
+- Publish the update (M8 + Hub + M9 + M10 + M11). Create the Premium Heist Pass game pass first (HUMAN_TODO).
+- All milestones in the build prompt are done. Next ideas are in UPDATE_PLAN.md → Later (Casino finale, Cops & Robbers, new targets, holiday events, trading).
