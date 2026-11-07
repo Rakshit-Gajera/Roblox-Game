@@ -6,7 +6,7 @@ Soft launch is after M7. Each milestone after that ships as an update; regular u
 |---|---|
 | M8 ✅ | Weekly loop and live events: weekly challenges, Weekly Big Score, Armored Truck and Golden Train, weekend events, LiveOps DataStore overrides, Crews v1, **Bank** |
 | M9 ✅ | Getaway Chase driving segment, Hot Streak chaining, **Museum** (lasers, Biscuit the dog, heavy statues with carts) |
-| M10 | **Season 1: The Golden Vault** — Heist Pass, story chapters with The Fox and The Copycats, limited reskin, seasonal leaderboard |
+| M10 ✅ | **Season 1: The Golden Vault** — Heist Pass, story chapters with The Fox and The Copycats, limited reskin, seasonal leaderboard |
 | M11 | Hideout Raids (async PvP) with capped vault overflow, shields, raid log and Get Revenge |
 
 ## Later

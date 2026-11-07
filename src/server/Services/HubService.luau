@@ -162,7 +162,7 @@ function HubService:Build()
 			table.insert(list, t)
 		end
 	end
-	local spacing = 22
+	local spacing = 18
 	local startX = -spacing * (#list - 1) / 2
 	for i, target in list do
 		local x = startX + (i - 1) * spacing
@@ -190,6 +190,7 @@ function HubService:Build()
 		end
 		local status = if not target.enabled
 			then "COMING SOON"
+			elseif target.season then string.format("SEASON 1 ONLY · Rank %d+", target.requiredRank)
 			elseif target.requiredRank > 1 then "Rank " .. target.requiredRank .. "+"
 			else "Start here!"
 		L.Sign({

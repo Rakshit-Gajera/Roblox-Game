@@ -20,6 +20,7 @@ local ORDER = {
 	"FlexService",
 	"LeaderboardService",
 	"WeeklyService",
+	"SeasonService",
 	"LiveEventService",
 	"CrewService",
 	"CodesService",

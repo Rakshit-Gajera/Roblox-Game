@@ -702,6 +702,26 @@ local function nextUpLines(heist: any, grade: Grading.Grade, success: boolean, b
 	return lines
 end
 
+-- Season reskin (M10): recolour the walls and floors of a layout (the Golden Vault = gold Bank)
+local function applyReskin(model: Instance, reskin: any)
+	local geometry = model:FindFirstChild("Geometry")
+	if not geometry then
+		return
+	end
+	local mat = (Enum.Material :: any)[reskin.material or "Metal"] or Enum.Material.Metal
+	for _, d in geometry:GetDescendants() do
+		if d:IsA("BasePart") then
+			if string.find(d.Name, "Wall") or string.find(d.Name, "Side") or d.Name == "Counter" then
+				d.Color = reskin.wall
+				d.Material = mat
+			elseif string.find(d.Name, "Floor") then
+				d.Color = reskin.floor
+				d.Material = Enum.Material.Marble
+			end
+		end
+	end
+end
+
 --- Can a heist at this target be started right now? (event-only targets: only while their event runs)
 local function available(target: any): boolean
 	if not target or not target.enabled then
@@ -709,6 +729,9 @@ local function available(target: any): boolean
 	end
 	if target.eventOnly then
 		return services.LiveEventService:IsTargetOpen(target.id)
+	end
+	if target.season then
+		return services.SeasonService:IsActive(target.season)
 	end
 	return true
 end
@@ -766,8 +789,18 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 	end
 	local resolved =
 		Placement.resolve(variant, rng:Fork("placement"), { guardCount = #guardTypes, lootFactor = lootFactor })
+	if target.reskin and target.reskin.sign and resolved.signs and resolved.signs[1] then
+		resolved.signs = table.clone(resolved.signs) -- don't change the shared layout data
+		local first = table.clone(resolved.signs[1])
+		first.text = target.reskin.sign
+		first.color = target.reskin.wall
+		resolved.signs[1] = first
+	end
 	local built =
 		services.LayoutBuilder:Build(resolved, origin, id, target.layout, { slippery = effects.slippery == true })
+	if target.reskin then
+		applyReskin(built.model, target.reskin)
+	end
 
 	local heist = {
 		id = id,
@@ -829,6 +862,11 @@ function HeistService:StartHeist(players: { Player }, targetId: string, opts: { 
 	heist.pity = services.FlexService:PityFor(players)
 	services.LootService:SpawnLoot(heist)
 	services.GuardService:SpawnGuards(heist, guardTypes, visionMult)
+	-- story (M10): The Copycats race you to the loot while their chapter is open
+	if not ftue and services.SeasonService:CopycatsFor(players, target.id) then
+		services.GuardService:SpawnCopycat(heist)
+		heist.storyCopycats = true
+	end
 	services.CameraService:Spawn(heist)
 	services.ObjectiveService:WireHeist(heist)
 	services.MuseumService:Setup(heist, resolved) -- lasers, statues, carts (if the layout has any)
@@ -1177,9 +1215,18 @@ function HeistService:EndHeist(heist: any, success: boolean, reason: string?)
 			bigScore = if success and heist.bigScore then 1 else 0,
 			bankEscapes = if success and heist.target.id == "Bank" then 1 else 0,
 			liveEvents = if heist.target.eventOnly then 1 else 0,
+			-- story-only stats (M10)
+			perfect = if success and grade.stars == 3 then 1 else 0,
+			chaseClean = if success
+					and heist.chaseResults
+					and heist.chaseResults[player]
+					and heist.chaseResults[player].crashes == 0
+				then 1
+				else 0,
 		}
 		services.DailyService:ApplyHeist(player, heistStats)
 		services.WeeklyService:Apply(player, heistStats)
+		services.SeasonService:ApplyHeist(player, heistStats, heist.target.id, heist.securedValue)
 
 		-- Next Up (open-loop rule): what's waiting, most important first, then missing stars
 		local nextUp = {}
@@ -1520,6 +1567,9 @@ end
 function HeistService:StartFromHub(player: Player, targetId: string)
 	local target = Targets.ById[targetId]
 	if not available(target) then
+		if target and target.season then
+			return self:Toast(player, target.displayName .. " is only open during its season.")
+		end
 		return
 	end
 	if services.ProgressionService:GetRank(player) < target.requiredRank then

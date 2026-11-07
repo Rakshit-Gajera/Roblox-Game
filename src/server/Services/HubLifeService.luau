@@ -101,6 +101,12 @@ local function dynamicLines(): { string }
 				else "🚂 Golden Train in " .. TimeKeys.formatDuration(train.startsIn)
 		)
 	end
+	local season = services.SeasonService:State(nil :: any)
+	if season.active and season.endsIn > 0 then
+		table.insert(out, "🦊 Season 1: " .. season.name .. " ends in " .. TimeKeys.formatDuration(season.endsIn))
+	elseif not season.active and season.startsIn > 0 then
+		table.insert(out, "🦊 Season 1: " .. season.name .. " starts in " .. TimeKeys.formatDuration(season.startsIn))
+	end
 	local big = services.WeeklyService:BigScore()
 	if big then
 		table.insert(out, "⭐ This week's Big Score: " .. big.name)

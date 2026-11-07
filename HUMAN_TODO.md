@@ -37,7 +37,13 @@ Things only you (the owner) can do. I'll add to this as milestones land. Tick th
 
 - [ ] PROGRESS.md → **M9 Try it now** (chase, Hot Streak, Museum lasers and statues). Tell me if the chase feels too easy or hard, and whether 20 s is the right length.
 
+## M10 — Season 1
+
+- [ ] Create the **Premium Heist Pass** game pass (Creator Dashboard → your experience → Monetization → Passes). Suggested price ~199 Robux; describe it as **cosmetics only**. Paste its id into `premiumGamePassId` in `src/shared/Config/Season.luau`.
+- [ ] Check the season dates in `Config/Season.luau` (`starts` / `ends`, UTC) fit your publishing plan.
+- [ ] Before publishing a live game, set `StudioPreview` stays `true` is fine (it only affects Studio).
+- [ ] (Optional) Experience notifications: the opt-in button works once your experience is eligible; *sending* "new chapter" notifications needs an Open Cloud API key and a notification template on the Creator Dashboard. Tell me when it's set up and I'll add the sender.
+
 ## Later
 
-- [ ] Create the **Heist Pass** game pass (M10) and send me its ID.
 - [ ] Set up Roblox experience notifications (M10), if available to your account.

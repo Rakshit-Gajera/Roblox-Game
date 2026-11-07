@@ -10,6 +10,8 @@ export type CosmeticDef = {
 	name: string,
 	color: Color3,
 	source: string,
+	limited: string?, -- season id: only obtainable during that season
+	premium: boolean?, -- premium Heist Pass (Robux), cosmetic only
 }
 
 local List: { CosmeticDef } = {
@@ -68,6 +70,76 @@ local List: { CosmeticDef } = {
 		name = "Master Thief Aura",
 		color = Color3.fromRGB(120, 255, 200),
 		source = "Reach rank 27",
+	},
+	-- Season 1: The Golden Vault (limited: they never come back after the season)
+	{
+		id = "VaultSparkTrail",
+		kind = "Trail",
+		name = "Vault Sparks",
+		color = Color3.fromRGB(255, 220, 120),
+		source = "Heist Pass tier 10 (Season 1)",
+		limited = "S1",
+	},
+	{
+		id = "GoldenVaultAura",
+		kind = "Aura",
+		name = "Golden Vault Glow",
+		color = Color3.fromRGB(255, 190, 40),
+		source = "Heist Pass tier 20 (Season 1)",
+		limited = "S1",
+	},
+	{
+		id = "FoxTailTrail",
+		kind = "Trail",
+		name = "Fox Tail",
+		color = Color3.fromRGB(255, 120, 40),
+		source = "Heist Pass tier 40 (Season 1)",
+		limited = "S1",
+	},
+	{
+		id = "PremiumGoldTrail",
+		kind = "Trail",
+		name = "Gold Rush Trail",
+		color = Color3.fromRGB(255, 230, 90),
+		source = "Premium Heist Pass tier 1 (Season 1)",
+		limited = "S1",
+		premium = true,
+	},
+	{
+		id = "FoxFireAura",
+		kind = "Aura",
+		name = "Fox Fire",
+		color = Color3.fromRGB(255, 100, 30),
+		source = "Premium Heist Pass tier 10 (Season 1)",
+		limited = "S1",
+		premium = true,
+	},
+	{
+		id = "DiamondDustTrail",
+		kind = "Trail",
+		name = "Diamond Dust",
+		color = Color3.fromRGB(180, 240, 255),
+		source = "Premium Heist Pass tier 20 (Season 1)",
+		limited = "S1",
+		premium = true,
+	},
+	{
+		id = "MidnightAura",
+		kind = "Aura",
+		name = "Midnight Heist",
+		color = Color3.fromRGB(90, 70, 200),
+		source = "Premium Heist Pass tier 30 (Season 1)",
+		limited = "S1",
+		premium = true,
+	},
+	{
+		id = "GoldenCrownAura",
+		kind = "Aura",
+		name = "Golden Crown",
+		color = Color3.fromRGB(255, 215, 0),
+		source = "Premium Heist Pass tier 40 (Season 1)",
+		limited = "S1",
+		premium = true,
 	},
 }
 

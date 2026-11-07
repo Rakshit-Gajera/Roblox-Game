@@ -23,6 +23,7 @@ local Weekly = require(Shared.Logic.Weekly)
 local WeeklyConfig = require(Shared.Config.Weekly)
 local Targets = require(Shared.Config.Targets)
 local Modifiers = require(Shared.Config.Modifiers)
+local SeasonConfig = require(Shared.Config.Season)
 local Net = require(script.Parent.Parent.Net)
 
 local WeeklyService = {} :: any
@@ -71,11 +72,13 @@ function WeeklyService:Apply(player: Player, stats: { [string]: number })
 	for _, c in finished do
 		local got = services.DailyService:Grant(player, { cash = c.cash, xp = c.xp }, "Weekly")
 		services.HeistService:Toast(player, "WEEKLY CHALLENGE DONE: " .. c.text .. " (" .. got .. ")", GOOD)
+		services.SeasonService:AddPassXp(player, SeasonConfig.PassXp.Weekly, "Weekly")
 	end
 	if allDone then
 		local got = services.DailyService:Grant(player, WeeklyConfig.AllDoneReward, "Weekly")
 		services.HeistService:Toast(player, "ALL 5 WEEKLY CHALLENGES! Bonus: " .. got, Color3.fromRGB(255, 215, 60))
 		services.AnnouncementService:Server(player.DisplayName .. " finished all 5 weekly challenges!")
+		services.SeasonService:AddPassXp(player, SeasonConfig.PassXp.WeeklyAll, "WeeklyAll")
 	end
 	services.DataService:Changed(player)
 end

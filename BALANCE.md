@@ -148,6 +148,17 @@ Loot spots and typical values. A spot rolls a rarity first (weights below × the
 | Chase payout | +3% per bag, −6% per crash, clamped ×0.8–×1.3 (Driver: first crash free) |
 | Hot Streak | pot multiplier ×1 / 1.2 / 1.4 / 1.6 / 1.8 for 1–5 heists; busted keeps 50% (no multiplier); auto-bank after 90 s idle |
 
+## Season 1 Heist Pass (M10)
+
+| | |
+|---|---|
+| Tiers | 40 × 1,000 pass XP |
+| Pass XP | escape 40 · daily contract 150 · weekly challenge 400 (+800 all five) · story contract 500–1,000 |
+| Typical pace | an active player (3 contracts/day, 5 weekly, ~10 escapes/day) earns ~6,000 per week → tier 40 around week 7 of 8 |
+| Free cash | $165 at tier 1 rising to $750 at tier 40 (≈ $18,000 total), plus 8 safe keys and 24 Donut charges |
+| Story | 12 contracts ($200–600 each) + 6 chapter rewards ($500–2,000) |
+| Golden Vault | rank 4, cash ×1.4 (Bank layout, Bank loot) |
+
 ## Daily modifiers (cash ×)
 
 Lights Out 1.2 · Slippery Floors 1.15 · Butterfingers 1.15 · Double Trouble 1.0 (but every loot spot, each worth ×1.5) · Tiny Thieves 1.1 · Dog Day 1.25 · Speed Run 1.0 (+50% with the Speedy star).

@@ -23,6 +23,8 @@ export type TargetDef = {
 	guards: { string },
 	blurb: string,
 	eventOnly: boolean?, -- only reachable through a live event (not a Hub van, not Hot Target)
+	season: string?, -- only open during this season (Config/Season); limited reskin
+	reskin: any?, -- recolour the layout: { wall, floor, material, sign } (M10)
 }
 
 local List: { TargetDef } = {
@@ -96,6 +98,27 @@ local List: { TargetDef } = {
 		cashMultiplier = 1.6,
 		guards = { "SergeantSharp", "Biscuit", "DonutDave" },
 		blurb = "Laser grids, a guard dog named Biscuit, and very heavy statues.",
+	},
+	{
+		id = "GoldenVault",
+		displayName = "The Golden Vault",
+		tier = 3,
+		requiredRank = 4,
+		enabled = true,
+		season = "S1",
+		layout = "Bank",
+		reskin = {
+			wall = Color3.fromRGB(230, 180, 50),
+			floor = Color3.fromRGB(40, 30, 20),
+			material = "Metal",
+			sign = "THE GOLDEN VAULT",
+		},
+		parTime = 300,
+		escapeTime = 55,
+		lootTargetRatio = 0.55,
+		cashMultiplier = 1.4,
+		guards = { "SergeantSharp", "DonutDave", "Snooze" },
+		blurb = "Season 1 only: the Fox's big job. Gold walls, gold floors, gold everything.",
 	},
 	{
 		id = "Casino",

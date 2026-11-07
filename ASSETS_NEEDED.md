@@ -88,6 +88,15 @@ All art must be original or free to use, with no real brands or logos. Keep the 
 
 Sounds worth adding for M8: a **drill** loop, a **train whistle**, a **truck horn**, a **cash-bag grab** (CashSecured is reused).
 
+## Added in M10 (Season 1)
+
+| What | Notes |
+|---|---|
+| The Fox portrait | A fox in a mask (decal). The story panel uses 🦊 for now |
+| Copycat portrait | A cat burglar (decal). Uses 🐱 for now |
+| Season key art | For the thumbnail and the Season tab header |
+| Golden Vault sign | Optional nicer sign; the gold recolour is automatic |
+
 ## Added in M9 (Museum, Getaway Chase)
 
 | Name (ReplicatedStorage.Assets) | Description | Placeholder size (studs) |

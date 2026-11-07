@@ -23,6 +23,7 @@ local Recap = require(UI.Recap)
 local Shop = require(UI.Shop)
 local ProfileCard = require(UI.ProfileCard)
 local HubMenu = require(UI.HubMenu)
+local Story = require(UI.Story)
 
 local UIController = {} :: any
 local controllers: any
@@ -363,6 +364,19 @@ function UIController:Start()
 		end)
 	end)
 
+	-- season (M10): pass state for the Season tab, and story scenes
+	local story = Story.new(gui, function(name)
+		controllers.FeedbackController:Play(name)
+	end)
+	Remotes.get("StoryScene").OnClientEvent:Connect(function(scene: any)
+		story:Play(scene)
+	end)
+	Remotes.get("SeasonState").OnClientEvent:Connect(function(data: any)
+		hubMenu.season = { data = data, at = hubMenu.serverNow() }
+		if hubMenu:IsOpen() and hubMenu.tab == "Season" then
+			hubMenu:Render()
+		end
+	end)
 	Remotes.get("WeeklyState").OnClientEvent:Connect(function(data: any)
 		if not data then
 			return

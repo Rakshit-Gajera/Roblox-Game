@@ -24,6 +24,7 @@ local DailyConfig = require(Shared.Config.Daily)
 local Economy = require(Shared.Config.Economy)
 local Targets = require(Shared.Config.Targets)
 local Net = require(script.Parent.Parent.Net)
+local SeasonConfig = require(Shared.Config.Season)
 
 local DailyService = {} :: any
 local services: any
@@ -39,7 +40,7 @@ end
 function DailyService:HotTarget(now: number?): string?
 	local ids = {}
 	for _, t in Targets.List do
-		if t.enabled and not t.eventOnly then
+		if t.enabled and not t.eventOnly and not t.season then
 			table.insert(ids, t.id)
 		end
 	end
@@ -121,6 +122,7 @@ function DailyService:ApplyHeist(player: Player, stats: { [string]: number }): {
 		local got = self:Grant(player, { cash = c.cash, xp = c.xp }, "Contract")
 		table.insert(done, c.text .. " → " .. got)
 		services.HeistService:Toast(player, "CONTRACT DONE: " .. c.text .. " (" .. got .. ")", GOOD)
+		services.SeasonService:AddPassXp(player, SeasonConfig.PassXp.Contract, "Contract")
 	end
 	services.DataService:Changed(player)
 	return done

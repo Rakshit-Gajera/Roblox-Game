@@ -16,7 +16,31 @@
 | M8 — Weekly loop and live events | ✅ Done (first post-launch update) |
 | Hub update (fun in the plaza) | ✅ Done |
 | M9 — Getaway Chase, Hot Streak, Museum | ✅ Done |
-| M10 — Season 1: The Golden Vault | Next |
+| M10 — Season 1: The Golden Vault | ✅ Done |
+| M11 — Hideout Raids (async PvP) | Next |
+
+## M10 — What's new
+
+- **Season 1: The Golden Vault** (20 Nov 2026 → 15 Jan 2027, UTC). In Studio it's always on with every chapter open (`StudioPreview` in `Config/Season.luau`).
+- **Heist Pass** (H → **Season**): 40 tiers, 1,000 pass XP each. Pass XP from **daily contracts** (150), **weekly challenges** (400, +800 for all five), **story contracts** (500–1,000) and **every escape** (40).
+  - **Free track**: cash every tier, safe keys + Donut charges every 5th, and limited extras — titles *Fox's Apprentice*, *Vault Runner*, *Golden Vault Breaker*, *Season 1 Legend*, plus the Vault Sparks trail, Golden Vault Glow aura and Fox Tail trail.
+  - **Premium track** (a Roblox game pass you create): **cosmetics only** — 5 auras/trails and 5 titles. No cash, no power, no randomness. Buying late pays every premium tier you've already reached.
+  - Rewards pay automatically when you reach a tier.
+- **Story chapters**: **The Fox**, a mysterious mastermind, sends you contracts; **The Copycats** keep trying to beat you to the loot. 6 chapters, a new one every week, each with 2 contracts, an intro scene and an outro scene (dialogue with portraits; tap to skip the typing). While a "Copycats" contract is open, a Copycat thief shows up in that heist and steals loot unless you're faster.
+- **The Golden Vault**: a limited, gold-reskinned Bank (rank 4+, season only), with its own van in the Hub. The finale chapter happens here.
+- **Season board**: loot secured this season, in the Season tab. The Hub ticker counts down to the season's start or end.
+- **Notifications opt-in**: a "🔔 Tell me when a new chapter opens" button (Roblox experience notifications; sending them needs setup — see HUMAN_TODO).
+- The menu has a new **Season** tab (11 tabs now).
+- 8 new tests (dates, chapter unlocks, tiers, free/premium payouts, premium is cosmetic-only, story progress, Copycats, season reset): **148 total**.
+
+## M10 — Try it now
+
+- [ ] Join in Studio: after a few seconds **The Fox** introduces himself (the newest unseen chapter's scene).
+- [ ] H → **Season**: see your tier, the next rewards (free and ⭐ premium) and all 6 chapters. Press **▶ Watch scene** to replay one.
+- [ ] Finish a daily contract or a story contract → "HEIST PASS tier N!" toasts with the reward.
+- [ ] Chapter 2: play the Corner Shop → a Copycat shows up. Escape → chapter progress.
+- [ ] Walk to the **Golden Vault** van in the Hub (rank 4+): gold walls, "THE GOLDEN VAULT" sign.
+- [ ] Equip a season title in H → Profile once you have one.
 
 ## M9 — What's new
 
@@ -314,4 +338,4 @@ Press **Play** several times in a row. You'll start in the Corner Shop, and the 
 
 ## Next steps
 
-- Publish the update (M8 + Hub + M9; the Hub's update board announces it). Then **M10 — Season 1: The Golden Vault** (Heist Pass, story chapters, seasonal board).
+- Publish the update (M8 + Hub + M9 + M10). Create the Premium Heist Pass game pass first (HUMAN_TODO). Then **M11 — Hideout Raids**.

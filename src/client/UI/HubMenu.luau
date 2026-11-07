@@ -676,11 +676,23 @@ function HubMenu.Render(self: any)
 		self.playSound("UiClick")
 		self:Close()
 	end)
-	local tabs = { "Daily", "Contracts", "Weekly", "Hideout", "Jobs", "Crew", "Profile", "Catalog", "Leaders", "Codes" }
+	local tabs = {
+		"Daily",
+		"Contracts",
+		"Weekly",
+		"Season",
+		"Hideout",
+		"Jobs",
+		"Crew",
+		"Profile",
+		"Catalog",
+		"Leaders",
+		"Codes",
+	}
 	for i, name in tabs do
 		local b = Theme.button({
-			Position = UDim2.fromOffset(16 + (i - 1) * 73, 62),
-			Size = UDim2.fromOffset(69, 40),
+			Position = UDim2.fromOffset(16 + (i - 1) * 66, 62),
+			Size = UDim2.fromOffset(63, 40),
 			Text = name,
 			BackgroundColor3 = if self.tab == name then C.Accent else C.PanelLight,
 			ZIndex = 42,

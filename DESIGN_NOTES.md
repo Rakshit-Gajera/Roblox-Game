@@ -84,6 +84,12 @@ The build prompt (kept by the owner) is the source of truth. This file records h
 | D61 | **Lasers are checked on the server every frame** against each player's root (Logic/Security), blinking or sweeping on the clock; the terminal hack turns them off. | Server authority (§14); jumping over low beams is a skill moment. |
 | D62 | **Heavy statues move with a cart or a nearby crewmate** (not two players physically holding it); the server moves the statue/cart in front of the player. | Matches "needs two players or a cart" (§4.2) with simple, reliable rules instead of joint physics. |
 | D63 | **Museum cash ×1.6** (the old placeholder said ×4.0) with high item values (Moon Diamond $8,000, Pharaoh $3,500). | Same reasoning as D53: rank 16 already brings plenty of cash. |
+| D64 | **Season state lives in the profile and resets when the season id changes**; earned titles and cosmetics are kept forever (they live in `titles`/`cosmetics`). | Clean seasons without ever taking away something a player earned. |
+| D65 | **Heist Pass rewards pay automatically** on reaching a tier (no claim buttons); premium pays retroactively on purchase. | Fewer screens for kids, nothing to forget; buying late never feels like a loss. |
+| D66 | **Premium track is cosmetic-only and tested** (a test fails if a premium tier gives cash, XP, keys or charges). | Prompt §13: Robux buys cosmetics only, never power or randomness. |
+| D67 | **The Golden Vault is the Bank layout recoloured** (`target.reskin`) and gated by `target.season`, rank 4. | "Limited target reskin" with zero new map work; a lower rank so most players can join the finale. |
+| D68 | **Story Copycats reuse the Copycat thief** from random events, spawned while that chapter's contract is open. | The rival crew feels present in play, not just in dialogue. |
+| D69 | **Chapters unlock by date (one per week)**; Studio preview opens all of them. | "Always a reason to come back next week" (§9) and still fully testable today. |
 | D11 | **Bag merging.** Each player carries at most one bag. Picking up a dropped or thrown bag merges it into yours if it fits within your carry capacity. | Simple and readable. Throwing is how teammates pass loot. |
 
 ## Open questions for the owner

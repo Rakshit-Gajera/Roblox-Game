@@ -57,12 +57,12 @@ function HotStreak.fail(s: State): (number, number)
 	return kept, lost
 end
 
---- Pick the next target for a chain: unlocked, normal (not event-only), different from the
+--- Pick the next target for a chain: unlocked, normal (not event-only or seasonal), different from the
 --- last one when possible. `pick` chooses from the list (random on the server, fixed in tests).
 function HotStreak.nextTarget(targets: { any }, rank: number, last: string, pick: ({ string }) -> string?): string?
 	local options, fallback = {}, {}
 	for _, t in targets do
-		if t.enabled and not t.eventOnly and rank >= t.requiredRank then
+		if t.enabled and not t.eventOnly and not t.season and rank >= t.requiredRank then
 			table.insert(fallback, t.id)
 			if t.id ~= last then
 				table.insert(options, t.id)

@@ -1,11 +1,14 @@
 --!strict
 --[[
 	LiveTabs — the M8 tabs of the Hideout & Daily menu (prompt §9, §10):
+	  Season   Heist Pass (free + premium), story chapters with The Fox, the season board (M10)
 	  Weekly   5 weekly challenges, this week's Big Score (+ its board), live event clocks, boosts
 	  Crew     your player crew: chest goals, members, invites, the crew board — or create one
 	The server sends the data (WeeklyState / CrewState); buttons only ask (RequestCrewAction).
 ]]
 
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -478,6 +481,267 @@ function LiveTabs.Crew(menu: any, list: Frame, _p: any, now: number)
 			Text = string.format("%d.  [%s] %s  (lvl %d)  —  %s", i, e.tag, e.name, e.level, Format.cash(e.loot)),
 		})
 	end
+end
+
+-- ── Season (M10) ────────────────────────────────────────────────────────
+
+local FOX = Color3.fromRGB(255, 140, 50)
+
+local function askNotifications(menu: any)
+	menu.playSound("UiClick")
+	task.spawn(function()
+		local ok, service = pcall(function()
+			return game:GetService("ExperienceNotificationService")
+		end)
+		if not ok or not service then
+			return
+		end
+		local canOk, can = pcall(function()
+			return (service :: any):CanPromptOptInAsync()
+		end)
+		if canOk and can then
+			pcall(function()
+				(service :: any):PromptOptIn()
+			end)
+		end
+	end)
+end
+
+function LiveTabs.Season(menu: any, list: Frame, _p: any, now: number)
+	local entry = menu.season
+	if not entry or now - entry.at > 20 then
+		if not menu.seasonAsked or now - menu.seasonAsked > 5 then
+			menu.seasonAsked = now
+			Remotes.get("RequestSeason"):FireServer("state")
+		end
+	end
+	if not entry then
+		text(list, { LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 30), Text = "Loading the season..." })
+		return
+	end
+	local s = entry.data
+	local since = now - entry.at
+	local order = 0
+	local function nextOrder(): number
+		order += 1
+		return order
+	end
+	heading(
+		list,
+		nextOrder(),
+		string.format(
+			"🦊 SEASON 1: %s%s",
+			string.upper(s.name),
+			if s.preview
+				then "  (Studio preview)"
+				elseif s.active then "  · ends in " .. TimeKeys.formatDuration(math.max(0, s.endsIn - since))
+				else ""
+		),
+		FOX
+	)
+	if not s.active then
+		text(list, {
+			LayoutOrder = nextOrder(),
+			Size = UDim2.new(1, -8, 0, 30),
+			Text = if s.startsIn > 0
+				then "Starts in "
+					.. TimeKeys.formatDuration(math.max(0, s.startsIn - since))
+					.. ". The Fox is getting ready..."
+				else "This season has ended. Thanks for playing!",
+		})
+		return
+	end
+
+	-- pass progress
+	local intoTier = s.xp - s.tier * s.perTier
+	local bar = row(list, nextOrder(), 54)
+	text(bar, {
+		Position = UDim2.fromOffset(12, 2),
+		Size = UDim2.new(1, -24, 0, 24),
+		Font = Theme.Font,
+		Text = if s.tier >= s.passTiers
+			then string.format("HEIST PASS: tier %d/%d — complete!", s.tier, s.passTiers)
+			else string.format(
+				"HEIST PASS: tier %d/%d  ·  %d / %d XP to the next tier",
+				s.tier,
+				s.passTiers,
+				intoTier,
+				s.perTier
+			),
+	})
+	local track = Create("Frame", {
+		Position = UDim2.fromOffset(12, 32),
+		Size = UDim2.new(1, -24, 0, 12),
+		BackgroundColor3 = C.Panel,
+		ZIndex = 43,
+		Parent = bar,
+	}, { Theme.corner(6) })
+	Create("Frame", {
+		Size = UDim2.fromScale(if s.tier >= s.passTiers then 1 else math.clamp(intoTier / s.perTier, 0, 1), 1),
+		BackgroundColor3 = FOX,
+		ZIndex = 44,
+		Parent = track,
+	}, { Theme.corner(6) })
+	text(list, {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, -8, 0, 22),
+		TextColor3 = C.TextDim,
+		Text = "Pass XP: daily contracts, weekly challenges, story contracts and every escape.",
+	})
+
+	-- premium
+	local prem = row(list, nextOrder(), 50)
+	if s.ownsPremium then
+		text(prem, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -24, 1, 0),
+			TextColor3 = C.Gold,
+			Text = "⭐ Premium Heist Pass: yours! Premium rewards unlock with your tiers.",
+		})
+	elseif s.premiumId ~= 0 then
+		text(prem, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -260, 1, 0),
+			Text = "⭐ Premium track: limited auras, trails and titles. Cosmetic only.",
+		})
+		button(
+			prem,
+			{
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(230, 38),
+				Text = "Get Premium Pass",
+			},
+			C.Gold,
+			function()
+				menu.playSound("UiClick")
+				MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, s.premiumId)
+			end
+		)
+	else
+		text(prem, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -24, 1, 0),
+			TextColor3 = C.TextDim,
+			Text = "⭐ Premium track (cosmetics only) — coming soon.",
+		})
+	end
+
+	-- tiers around where you are
+	local from = math.max(1, s.tier - 1)
+	for t = from, math.min(s.passTiers, from + 7) do
+		local tier = s.tiers[t]
+		local r = row(list, nextOrder(), 36)
+		local reached = t <= s.tier
+		text(r, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(0.55, -12, 1, 0),
+			TextColor3 = if reached then C.Good else C.Text,
+			Text = string.format("%s Tier %d: %s", if reached then "✓" else "○", t, tier.free),
+		})
+		if tier.premium then
+			text(r, {
+				Position = UDim2.fromScale(0.55, 0),
+				Size = UDim2.new(0.45, -12, 1, 0),
+				TextColor3 = if reached and s.ownsPremium then C.Good else C.Gold,
+				Text = "⭐ " .. tier.premium,
+			})
+		end
+	end
+
+	-- story
+	heading(list, nextOrder(), "THE STORY", FOX)
+	for i, ch in s.chapters do
+		local h = row(list, nextOrder(), 40)
+		text(h, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -200, 1, 0),
+			Font = Theme.Font,
+			TextColor3 = if ch.done then C.Good elseif ch.open then C.Text else C.TextDim,
+			Text = string.format(
+				"%s Chapter %d: %s%s",
+				if ch.done then "✓" elseif ch.open then "▶" else "🔒",
+				i,
+				ch.title,
+				if ch.open
+					then "  (reward: " .. ch.reward .. ")"
+					else "  — opens in " .. TimeKeys.formatDuration(math.max(0, ch.opensIn - since))
+			),
+		})
+		if ch.open then
+			button(
+				h,
+				{
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -10, 0.5, 0),
+					Size = UDim2.fromOffset(170, 30),
+					Text = "▶ Watch scene",
+				},
+				C.Accent,
+				function()
+					menu.playSound("UiClick")
+					Remotes.get("RequestSeason"):FireServer("scene", ch.id)
+				end
+			)
+			if not ch.done then
+				for _, c in ch.contracts do
+					text(list, {
+						LayoutOrder = nextOrder(),
+						Size = UDim2.new(1, -8, 0, 22),
+						TextColor3 = if c.done then C.Good else C.TextDim,
+						Text = string.format(
+							"      %s %s  (%s/%s · %d pass XP)",
+							if c.done then "✓" else "○",
+							c.text,
+							Format.commas(c.progress),
+							Format.commas(c.target),
+							c.passXp
+						),
+					})
+				end
+			end
+		end
+	end
+
+	-- season board
+	heading(list, nextOrder(), "SEASON BOARD — loot secured this season")
+	local rows = s.board or {}
+	local b = row(list, nextOrder(), 16 + 22 * math.max(1, math.min(10, #rows)))
+	if #rows == 0 then
+		text(b, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -24, 1, 0),
+			TextColor3 = C.TextDim,
+			Text = "No scores yet — be the first!",
+		})
+	end
+	for i = 1, math.min(10, #rows) do
+		text(b, {
+			Position = UDim2.fromOffset(12, 8 + 22 * (i - 1)),
+			Size = UDim2.new(1, -24, 0, 22),
+			Text = string.format("%d.  %s  —  %s", i, rows[i].name, Format.cash(rows[i].score)),
+		})
+	end
+	text(list, {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, -8, 0, 22),
+		TextColor3 = C.TextDim,
+		Text = "Your season loot: " .. Format.cash(s.loot or 0),
+	})
+	local n = row(list, nextOrder(), 48)
+	button(
+		n,
+		{
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(380, 36),
+			Text = "🔔 Tell me when a new chapter opens",
+		},
+		C.Accent,
+		function()
+			askNotifications(menu)
+		end
+	)
 end
 
 return LiveTabs

@@ -36,6 +36,7 @@ local NAMES = {
 	"RequestLeaderboard", -- () — ask for the latest weekly board
 	"SubmitChase", -- (heistId: number, inputs: {{t, lane}}) — your Getaway Chase lane changes
 	"RequestStreak", -- (choice: "bank"|"continue") — Hot Streak after a solo escape
+	"RequestSeason", -- (action: "state"|"scene", chapterId?) — Heist Pass and story (M10)
 	"RequestWeekly", -- () — weekly challenges, Big Score, live clocks
 	"RequestCrewState", -- () — your player crew, invites and the crew board
 	"RequestCrewAction", -- (action: "create"|"invite"|"accept"|"decline"|"leave"|"kick", a, b)
@@ -55,6 +56,8 @@ local NAMES = {
 	"StartChase", -- (heistId, seed) — drive the Getaway Chase (Logic/Chase builds the course)
 	"StreakState", -- ({ pot, count, bank } | nil) — your Hot Streak pot after a choice
 	"HubEvent", -- (kind: "ParkourStart"|"ParkourDone"|"ParkourCancel", data) — Hub activities
+	"SeasonState", -- (state) — Heist Pass tiers, story chapters, season board
+	"StoryScene", -- ({ chapterId, title, lines, which }) — a story dialogue to play
 	"WeeklyState", -- (state) — answer to RequestWeekly
 	"CrewState", -- (state) — answer to RequestCrewState (also pushed on changes)
 	"ProfileSync", -- (profile: table) — your saved progress: cash, rank, XP, upgrades, gadgets...
